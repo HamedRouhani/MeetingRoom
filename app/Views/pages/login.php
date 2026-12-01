@@ -36,7 +36,7 @@ if (!defined('APP_ENTRY')) { http_response_code(404); exit; }
           <button class="button button-primary auth-submit" type="submit">ادامه و ارسال درخواست <span aria-hidden="true">←</span></button>
         </form>
       <?php endif; ?>
-      <div class="sandbox-note"><span aria-hidden="true">i</span><p>Sandbox برای آزمایش اتصال است و پیامک واقعی نمی‌فرستد؛ کد در این صفحه نمایش داده نمی‌شود.</p></div>
+      <div class="otp-delivery-note"><span aria-hidden="true">i</span><p>کد تأیید از طریق پیامک برای شما ارسال می‌شود. آن را فقط در همین صفحه وارد کنید؛ کد در صفحه نمایش داده نمی‌شود.</p></div>
     </div>
   </section>
 </main>

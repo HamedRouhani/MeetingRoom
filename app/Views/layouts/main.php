@@ -35,7 +35,7 @@ if (!defined('APP_ENTRY')) {
         <a href="/#platform">محیط نرم‌افزارها</a>
         <a href="/#about">دربارهٔ ما</a>
         <a href="/contact">تماس با ما</a>
-        <a class="nav-cta" href="<?= !empty($_SESSION['user_id']) ? '/account' : '/login' ?>"><?= !empty($_SESSION['user_id']) ? 'محیط کاربری' : 'ورود کاربران' ?> <span aria-hidden="true">←</span></a>
+        <a class="nav-cta" href="<?= !empty($_SESSION['user_id']) ? '/account' : '/login' ?>"><?php if (!empty($_SESSION['user_id'])): ?><b class="nav-user-mobile" dir="ltr" aria-label="نام کاربری: <?= e(isset($_SESSION['user_mobile']) ? $_SESSION['user_mobile'] : '') ?>"><?= e(isset($_SESSION['user_mobile']) ? $_SESSION['user_mobile'] : '') ?></b><?php else: ?>ورود کاربران<?php endif; ?> <span aria-hidden="true">←</span></a>
       </nav>
       <button class="theme-toggle" type="button" aria-label="فعال‌کردن حالت تاریک" title="تغییر حالت نمایش">
         <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.1A8.4 8.4 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15Z"/></svg>

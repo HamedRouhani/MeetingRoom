@@ -39,13 +39,13 @@ class AuthController extends Controller
             $result = (new OtpService())->requestCode($mobile);
             $_SESSION['otp_challenge_id'] = $result['challenge_id'];
             $_SESSION['otp_mobile'] = $mobile;
-            flash_message('success', 'درخواست در Sandbox با موفقیت ثبت شد. این محیط پیامک واقعی ارسال نمی‌کند؛ برای ورود واقعی پس از فعال‌سازی Production دوباره اقدام کنید.');
+            flash_message('success', 'درخواست ارسال کد ثبت شد. چند لحظه منتظر بمانید و پیامک را بررسی کنید.');
         } catch (DomainException $exception) {
             flash_message('error', $exception->getMessage());
         } catch (Throwable $exception) {
             $errorCode = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $exception->getCode());
             error_log('OTP request failed (' . get_class($exception) . ', code=' . $errorCode . ').');
-            flash_message('error', 'ارسال درخواست ممکن نشد. تنظیمات Sandbox یا اتصال سرور را بررسی کنید.');
+            flash_message('error', 'ارسال پیامک انجام نشد. تنظیمات SMS.ir یا اتصال سرور را بررسی کنید.');
         }
 
         redirect_to('/login');
@@ -69,6 +69,7 @@ class AuthController extends Controller
             session_regenerate_id(true);
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['user_mobile'] = $user['mobile'];
+            $_SESSION['login_success'] = true;
             unset($_SESSION['otp_challenge_id'], $_SESSION['otp_mobile']);
             redirect_to('/account');
         } catch (DomainException $exception) {
@@ -89,8 +90,12 @@ class AuthController extends Controller
             redirect_to('/login');
         }
 
+        $justLoggedIn = !empty($_SESSION['login_success']);
+        unset($_SESSION['login_success']);
+
         $this->render('pages/account', array(
             'mobile' => isset($_SESSION['user_mobile']) ? $_SESSION['user_mobile'] : '',
+            'showLoginSuccess' => $justLoggedIn,
         ));
     }
 

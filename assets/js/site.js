@@ -55,4 +55,21 @@
 
   var year = document.getElementById('current-year');
   if (year) year.textContent = String(new Date().getFullYear());
+
+  var loginSuccess = document.querySelector('[data-login-success]');
+  if (loginSuccess) {
+    var countdown = loginSuccess.querySelector('[data-login-countdown]');
+    var secondsLeft = 3;
+    var redirectTimer = window.setInterval(function () {
+      secondsLeft -= 1;
+      if (secondsLeft <= 0) {
+        window.clearInterval(redirectTimer);
+        window.location.assign('/');
+        return;
+      }
+      if (countdown) countdown.textContent = String(secondsLeft).replace(/[0-9]/g, function (digit) {
+        return '۰۱۲۳۴۵۶۷۸۹'[Number(digit)];
+      });
+    }, 1000);
+  }
 }());

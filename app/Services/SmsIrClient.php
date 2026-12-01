@@ -19,17 +19,13 @@ class SmsIrClient
 
     public function __construct()
     {
-        if (strtolower((string) Env::get('SMSIR_MODE', 'sandbox')) !== 'sandbox') {
-            throw new DomainException('در این نسخه فقط محیط Sandbox فعال است.');
-        }
-
-        $apiKey = trim((string) Env::get('SMSIR_SANDBOX_API_KEY', ''));
+        $apiKey = trim((string) Env::get('SMSIR_API_KEY', ''));
         $templateId = trim((string) Env::get('SMSIR_VERIFY_TEMPLATE_ID', ''));
-        $parameterName = trim((string) Env::get('SMSIR_VERIFY_PARAMETER', 'CODE'));
+        $parameterName = trim((string) Env::get('SMSIR_VERIFY_PARAMETER', 'OTPCODE'));
         $baseUrl = rtrim((string) Env::get('SMSIR_API_URL', 'https://api.sms.ir'), '/');
 
         if ($apiKey === '') {
-            throw new DomainException('کلید Sandbox در تنظیمات سرور وارد نشده است.');
+            throw new DomainException('کلید Production در تنظیمات سرور وارد نشده است.');
         }
         if ($templateId === '' || !ctype_digit($templateId) || (int) $templateId < 1) {
             throw new DomainException('شناسه قالب تایید در تنظیمات سرور معتبر نیست.');
@@ -38,7 +34,7 @@ class SmsIrClient
             throw new DomainException('نام پارامتر قالب تایید در تنظیمات سرور معتبر نیست.');
         }
         if ($baseUrl !== 'https://api.sms.ir') {
-            throw new DomainException('نشانی API محیط Sandbox معتبر نیست.');
+            throw new DomainException('نشانی API پیامک معتبر نیست.');
         }
 
         $this->apiKey = $apiKey;
