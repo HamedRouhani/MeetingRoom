@@ -81,7 +81,7 @@ class SmsIrClient
     {
         $headers = array(
             'Content-Type: application/json',
-            'Accept: text/plain',
+            'Accept: application/json',
             'x-api-key: ' . $this->apiKey,
         );
 
