@@ -183,8 +183,10 @@ class AuthController extends Controller
             redirect_to('/login');
         }
 
+        $callbackPhase = 'google_exchange';
         try {
             $identity = (new GoogleOAuthService())->verifiedIdentity($code);
+            $callbackPhase = 'user_record';
             $userId = (new User(Database::connection()))->signInByGoogle($identity['subject'], $identity['email']);
             session_regenerate_id(true);
             $_SESSION['user_id'] = $userId;
@@ -196,7 +198,7 @@ class AuthController extends Controller
         } catch (DomainException $exception) {
             flash_message('error', $exception->getMessage());
         } catch (Throwable $exception) {
-            error_log('Google OAuth callback failed (' . get_class($exception) . ').');
+            error_log('Google OAuth callback failed (phase=' . $callbackPhase . ', class=' . get_class($exception) . ', code=' . $exception->getCode() . ').');
             flash_message('error', 'تأیید حساب گوگل انجام نشد. لطفاً دوباره تلاش کنید.');
         }
         redirect_to('/login');

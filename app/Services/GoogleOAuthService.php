@@ -33,12 +33,14 @@ class GoogleOAuthService
             'grant_type' => 'authorization_code',
         ));
         if (empty($token['access_token']) || !is_string($token['access_token'])) {
+            error_log('[Google OAuth] stage=token_exchange; reason=access_token_missing');
             throw new RuntimeException('Google did not return an access token.');
         }
 
         $identity = $this->requestJson('https://openidconnect.googleapis.com/v1/userinfo', null, $token['access_token']);
         $isVerified = isset($identity['email_verified']) && ($identity['email_verified'] === true || $identity['email_verified'] === 'true');
         if (empty($identity['sub']) || empty($identity['email']) || !$isVerified || !filter_var($identity['email'], FILTER_VALIDATE_EMAIL)) {
+            error_log('[Google OAuth] stage=userinfo; reason=verified_identity_missing_or_invalid');
             throw new RuntimeException('Google account email is not verified.');
         }
         return array('subject' => (string) $identity['sub'], 'email' => strtolower((string) $identity['email']));
@@ -65,6 +67,7 @@ class GoogleOAuthService
 
     private function requestJson($url, $form = null, $accessToken = null)
     {
+        $stage = strpos($url, '/token') !== false ? 'token_exchange' : 'userinfo';
         $headers = array('Accept: application/json');
         $method = 'GET';
         $body = '';
@@ -92,7 +95,11 @@ class GoogleOAuthService
             if ($method === 'POST') curl_setopt($curl, CURLOPT_POSTFIELDS, $body);
             $response = curl_exec($curl);
             $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+            $curlError = $response === false ? curl_errno($curl) : 0;
             curl_close($curl);
+            if ($response === false) {
+                error_log('[Google OAuth] stage=' . $stage . '; transport=curl; curl_errno=' . $curlError);
+            }
         } else {
             $context = stream_context_create(array(
                 'http' => array(
@@ -110,11 +117,23 @@ class GoogleOAuthService
             if (isset($http_response_header[0]) && preg_match('/\s([0-9]{3})\s/', $http_response_header[0], $match)) {
                 $status = (int) $match[1];
             }
+            if (!is_string($response) && $status === 0) {
+                error_log('[Google OAuth] stage=' . $stage . '; transport=stream; http_status=0');
+            }
         }
 
         $data = is_string($response) ? json_decode($response, true) : null;
         if ($status < 200 || $status >= 300 || !is_array($data) || !empty($data['error'])) {
-            throw new RuntimeException('Google OAuth request failed.');
+            $apiError = 'none';
+            if (isset($data['error']) && is_string($data['error']) && preg_match('/^[A-Za-z0-9_.-]{1,80}$/', $data['error'])) {
+                $apiError = $data['error'];
+            } elseif (isset($data['error']) && is_array($data['error']) && isset($data['error']['status']) && is_string($data['error']['status']) && preg_match('/^[A-Za-z0-9_.-]{1,80}$/', $data['error']['status'])) {
+                $apiError = $data['error']['status'];
+            } elseif (!is_array($data)) {
+                $apiError = 'invalid_json';
+            }
+            error_log('[Google OAuth] stage=' . $stage . '; http_status=' . $status . '; api_error=' . $apiError);
+            throw new RuntimeException('Google OAuth request failed during ' . $stage . ' (HTTP ' . $status . ').');
         }
         return $data;
     }
