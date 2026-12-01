@@ -14,6 +14,8 @@ class SmsIrClient
 {
     private $apiKey;
     private $endpoint;
+    private $templateId;
+    private $parameterName;
 
     public function __construct()
     {
@@ -22,14 +24,18 @@ class SmsIrClient
         }
 
         $apiKey = trim((string) Env::get('SMSIR_SANDBOX_API_KEY', ''));
-        $templateId = (int) Env::get('SMSIR_VERIFY_TEMPLATE_ID', '123456');
+        $templateId = trim((string) Env::get('SMSIR_VERIFY_TEMPLATE_ID', ''));
+        $parameterName = trim((string) Env::get('SMSIR_VERIFY_PARAMETER', 'CODE'));
         $baseUrl = rtrim((string) Env::get('SMSIR_API_URL', 'https://api.sms.ir'), '/');
 
         if ($apiKey === '') {
             throw new DomainException('کلید Sandbox در تنظیمات سرور وارد نشده است.');
         }
-        if ($templateId !== 123456) {
-            throw new DomainException('شناسه قالب Sandbox باید 123456 باشد.');
+        if ($templateId === '' || !ctype_digit($templateId) || (int) $templateId < 1) {
+            throw new DomainException('شناسه قالب تایید در تنظیمات سرور معتبر نیست.');
+        }
+        if ($parameterName === '' || !preg_match('/^[A-Za-z0-9_]{1,40}$/', $parameterName)) {
+            throw new DomainException('نام پارامتر قالب تایید در تنظیمات سرور معتبر نیست.');
         }
         if ($baseUrl !== 'https://api.sms.ir') {
             throw new DomainException('نشانی API محیط Sandbox معتبر نیست.');
@@ -37,14 +43,16 @@ class SmsIrClient
 
         $this->apiKey = $apiKey;
         $this->endpoint = $baseUrl . '/v1/send/verify';
+        $this->templateId = (int) $templateId;
+        $this->parameterName = $parameterName;
     }
 
     public function sendVerificationCode($mobile, $code)
     {
         $payload = json_encode(array(
             'mobile' => $mobile,
-            'templateId' => 123456,
-            'parameters' => array(array('name' => 'Code', 'value' => $code)),
+            'templateId' => $this->templateId,
+            'parameters' => array(array('name' => $this->parameterName, 'value' => $code)),
         ), JSON_UNESCAPED_UNICODE);
 
         if ($payload === false) {

@@ -12,6 +12,7 @@ require_once __DIR__ . '/app/Models/User.php';
 require_once __DIR__ . '/app/Services/SmsIrClient.php';
 require_once __DIR__ . '/app/Services/OtpService.php';
 require_once __DIR__ . '/app/Controllers/HomeController.php';
+require_once __DIR__ . '/app/Controllers/ContactController.php';
 require_once __DIR__ . '/app/Controllers/AuthController.php';
 
 App\Core\Session::start();
@@ -20,6 +21,9 @@ $router = new App\Core\Router();
 $router->get('/', function () {
     $controller = new App\Controllers\HomeController();
     $controller->index();
+});
+$router->get('/contact', function () {
+    (new App\Controllers\ContactController())->index();
 });
 $router->get('/login', function () {
     (new App\Controllers\AuthController())->login();
