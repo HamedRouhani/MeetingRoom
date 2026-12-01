@@ -4,12 +4,37 @@ define('APP_ENTRY', true);
 require_once __DIR__ . '/app/Core/Router.php';
 require_once __DIR__ . '/app/Core/Controller.php';
 require_once __DIR__ . '/app/Core/helpers.php';
+require_once __DIR__ . '/app/Core/Env.php';
+require_once __DIR__ . '/app/Core/Database.php';
+require_once __DIR__ . '/app/Core/Session.php';
+require_once __DIR__ . '/app/Models/OtpChallenge.php';
+require_once __DIR__ . '/app/Models/User.php';
+require_once __DIR__ . '/app/Services/SmsIrClient.php';
+require_once __DIR__ . '/app/Services/OtpService.php';
 require_once __DIR__ . '/app/Controllers/HomeController.php';
+require_once __DIR__ . '/app/Controllers/AuthController.php';
+
+App\Core\Session::start();
 
 $router = new App\Core\Router();
 $router->get('/', function () {
     $controller = new App\Controllers\HomeController();
     $controller->index();
+});
+$router->get('/login', function () {
+    (new App\Controllers\AuthController())->login();
+});
+$router->post('/otp/send', function () {
+    (new App\Controllers\AuthController())->sendCode();
+});
+$router->post('/otp/verify', function () {
+    (new App\Controllers\AuthController())->verifyCode();
+});
+$router->get('/account', function () {
+    (new App\Controllers\AuthController())->account();
+});
+$router->post('/logout', function () {
+    (new App\Controllers\AuthController())->logout();
 });
 
 $method = isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET';

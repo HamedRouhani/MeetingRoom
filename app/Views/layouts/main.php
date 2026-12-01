@@ -22,7 +22,7 @@ if (!defined('APP_ENTRY')) {
   <a class="skip-link" href="#main">رفتن به محتوای اصلی</a>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="#top" aria-label="AI Productivity Strategy، صفحهٔ اصلی">
+      <a class="brand" href="/" aria-label="AI Productivity Strategy، صفحهٔ اصلی">
         <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
         <span class="brand-name"><strong>AI</strong><span>PRODUCTIVITY</span><small>STRATEGY</small></span>
       </a>
@@ -30,11 +30,11 @@ if (!defined('APP_ENTRY')) {
         <span></span><span></span>
       </button>
       <nav class="primary-nav" id="primary-nav" aria-label="منوی اصلی">
-        <a href="#approach">رویکرد ما</a>
-        <a href="#services">حوزه‌های کاری</a>
-        <a href="#platform">محیط نرم‌افزارها</a>
-        <a href="#about">دربارهٔ ما</a>
-        <a class="nav-cta" href="#contact">گفت‌وگو با ما <span aria-hidden="true">←</span></a>
+        <a href="/#approach">رویکرد ما</a>
+        <a href="/#services">حوزه‌های کاری</a>
+        <a href="/#platform">محیط نرم‌افزارها</a>
+        <a href="/#about">دربارهٔ ما</a>
+        <a class="nav-cta" href="<?= !empty($_SESSION['user_id']) ? '/account' : '/login' ?>"><?= !empty($_SESSION['user_id']) ? 'محیط کاربری' : 'ورود کاربران' ?> <span aria-hidden="true">←</span></a>
       </nav>
       <button class="theme-toggle" type="button" aria-label="فعال‌کردن حالت تاریک" title="تغییر حالت نمایش">
         <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.1A8.4 8.4 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15Z"/></svg>
@@ -45,6 +45,6 @@ if (!defined('APP_ENTRY')) {
 
   <?php require $contentView; ?>
 
-  <footer class="site-footer"><div class="container footer-main"><a class="brand footer-brand" href="#top" aria-label="AI Productivity Strategy، بازگشت به بالا"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span><span class="brand-name"><strong>AI</strong><span>PRODUCTIVITY</span><small>STRATEGY</small></span></a><p>هوش مصنوعی، بهره‌وری و استراتژی<br>برای آیندهٔ بهترِ کار.</p><nav aria-label="پیوندهای پاورقی"><a href="#approach">رویکرد ما</a><a href="#services">حوزه‌های کاری</a><a href="#platform">نرم‌افزارها</a><a href="#contact">ارتباط</a></nav><a class="back-top" href="#top">بازگشت به بالا ↑</a></div><div class="container footer-bottom"><span>© <span id="current-year">2026</span> AI Productivity Strategy</span><span>ساخته‌شده برای کارِ هدفمندتر</span></div></footer>
+  <footer class="site-footer"><div class="container footer-main"><a class="brand footer-brand" href="/" aria-label="AI Productivity Strategy، بازگشت به بالا"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span><span class="brand-name"><strong>AI</strong><span>PRODUCTIVITY</span><small>STRATEGY</small></span></a><p>هوش مصنوعی، بهره‌وری و استراتژی<br>برای آیندهٔ بهترِ کار.</p><nav aria-label="پیوندهای پاورقی"><a href="/#approach">رویکرد ما</a><a href="/#services">حوزه‌های کاری</a><a href="/#platform">نرم‌افزارها</a><a href="/#contact">ارتباط</a></nav><a class="back-top" href="/#top">بازگشت به بالا ↑</a></div><div class="container footer-bottom"><span>© <span id="current-year">2026</span> AI Productivity Strategy</span><span>ساخته‌شده برای کارِ هدفمندتر</span></div></footer>
 </body>
 </html>

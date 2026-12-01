@@ -15,6 +15,11 @@ class Router
         $this->routes['GET ' . $this->normalizePath($path)] = $handler;
     }
 
+    public function post($path, $handler)
+    {
+        $this->routes['POST ' . $this->normalizePath($path)] = $handler;
+    }
+
     public function dispatch($method, $uri)
     {
         $path = parse_url($uri, PHP_URL_PATH);
