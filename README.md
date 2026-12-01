@@ -1,6 +1,6 @@
 # AI Productivity Strategy
 
-صفحهٔ فارسی برند AI Productivity Strategy با PHP ساده، ساختار MVC سبک، CSS و JavaScript؛ بدون Composer یا نصب بسته روی هاست. ورود OTP از SMS.ir Verify در محیط Production انجام می‌شود.
+صفحهٔ فارسی برند AI Productivity Strategy با PHP ساده، ساختار MVC سبک، CSS و JavaScript؛ بدون Composer یا نصب بسته روی هاست. ورود با OTP پیامکی، OTP ایمیلی و Google OAuth پشتیبانی می‌شود.
 
 ## ورود OTP و SMS.ir Production
 
@@ -10,6 +10,10 @@
 4. هاست باید PHP دارای PDO MySQL و امکان درخواست HTTPS خروجی با cURL یا `allow_url_fopen` داشته باشد.
 
 درخواست‌های OTP با کلید Production به SMS.ir ارسال می‌شوند و ممکن است هزینه داشته باشند. کد OTP خام در دیتابیس ذخیره نمی‌شود یا در صفحه نمایش داده نمی‌شود؛ فقط hash آن ذخیره می‌شود. ورود به سایت برای بازدید از صفحهٔ اصلی الزامی نیست و فقط مسیر `/account` ورود می‌خواهد. پوشهٔ محلی `database/` در `.gitignore` است و ساختار دیتابیس به GitHub عمومی فرستاده نمی‌شود.
+
+ورود ایمیلی از `mail()` داخلی PHP استفاده می‌کند؛ فعال بودن سرویس ایمیل در هاست و مقدار معتبر `MAIL_FROM` در `.env` لازم است. جدول و مهاجرت لازم برای روش‌های ورود در فایل محلی `database/schema.md` ثبت شده و این پوشه در Git قرار نمی‌گیرد.
+
+برای ورود با گوگل، یک OAuth Client از نوع Web application بسازید، نشانی مجاز بازگشت را دقیقاً `https://aiproductivitystrategy.ir/auth/google/callback` ثبت کنید و `GOOGLE_CLIENT_ID` و `GOOGLE_CLIENT_SECRET` را در `.env` قرار دهید. آدرس `APP_URL` باید HTTPS و دامنهٔ همان callback باشد. برای امنیت، ورود گوگل به‌طور خودکار به حساب قبلی با ایمیل یکسان متصل نمی‌شود؛ در این حالت کاربر باید از روش قبلی خود وارد شود.
 
 ## بارگذاری روی هاست
 

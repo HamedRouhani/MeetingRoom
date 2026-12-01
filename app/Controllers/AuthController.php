@@ -2,6 +2,10 @@
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Core\Database;
+use App\Models\User;
+use App\Services\EmailOtpService;
+use App\Services\GoogleOAuthService;
 use App\Services\OtpService;
 use DomainException;
 use Throwable;
@@ -23,6 +27,9 @@ class AuthController extends Controller
             'flash' => pull_flash_message(),
             'challengeId' => isset($_SESSION['otp_challenge_id']) ? (int) $_SESSION['otp_challenge_id'] : 0,
             'mobile' => isset($_SESSION['otp_mobile']) ? $_SESSION['otp_mobile'] : '',
+            'emailChallengeId' => isset($_SESSION['email_otp_challenge_id']) ? (int) $_SESSION['email_otp_challenge_id'] : 0,
+            'email' => isset($_SESSION['email_otp_address']) ? $_SESSION['email_otp_address'] : '',
+            'activeMethod' => (!empty($_SESSION['email_otp_challenge_id']) || (isset($_GET['method']) && $_GET['method'] === 'email')) ? 'email' : 'mobile',
         ));
     }
 
@@ -69,6 +76,7 @@ class AuthController extends Controller
             session_regenerate_id(true);
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['user_mobile'] = $user['mobile'];
+            $_SESSION['user_identifier'] = $user['mobile'];
             $_SESSION['login_success'] = true;
             unset($_SESSION['otp_challenge_id'], $_SESSION['otp_mobile']);
             redirect_to('/account');
@@ -83,10 +91,121 @@ class AuthController extends Controller
         redirect_to('/login');
     }
 
+    public function sendEmailCode()
+    {
+        $this->requireCsrf();
+        $email = strtolower(trim(isset($_POST['email']) ? (string) $_POST['email'] : ''));
+        if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            flash_message('error', 'نشانی ایمیل معتبر وارد کنید.');
+            redirect_to('/login?method=email');
+        }
+
+        try {
+            $result = (new EmailOtpService())->requestCode($email);
+            $_SESSION['email_otp_challenge_id'] = $result['challenge_id'];
+            $_SESSION['email_otp_address'] = $email;
+            flash_message('success', 'کد ورود به ایمیل شما ارسال شد. پوشهٔ هرزنامه را هم بررسی کنید.');
+        } catch (DomainException $exception) {
+            flash_message('error', $exception->getMessage());
+        } catch (Throwable $exception) {
+            error_log('Email OTP request failed (' . get_class($exception) . ').');
+            flash_message('error', 'ارسال ایمیل انجام نشد. پیکربندی ایمیل هاست را بررسی کنید.');
+        }
+        redirect_to('/login?method=email');
+    }
+
+    public function verifyEmailCode()
+    {
+        $this->requireCsrf();
+        $challengeId = isset($_SESSION['email_otp_challenge_id']) ? (int) $_SESSION['email_otp_challenge_id'] : 0;
+        $email = isset($_SESSION['email_otp_address']) ? $_SESSION['email_otp_address'] : '';
+        $code = $this->toEnglishDigits(trim(isset($_POST['code']) ? (string) $_POST['code'] : ''));
+        if ($challengeId < 1 || !preg_match('/^[0-9]{5}$/', $code)) {
+            flash_message('error', 'کد پنج‌رقمی معتبر را وارد کنید.');
+            redirect_to('/login?method=email');
+        }
+
+        try {
+            $user = (new EmailOtpService())->verifyCode($challengeId, $email, $code);
+            session_regenerate_id(true);
+            $_SESSION['user_id'] = $user['id'];
+            $_SESSION['user_email'] = $user['email'];
+            $_SESSION['user_identifier'] = $user['email'];
+            $_SESSION['login_success'] = true;
+            unset($_SESSION['email_otp_challenge_id'], $_SESSION['email_otp_address']);
+            redirect_to('/account');
+        } catch (DomainException $exception) {
+            flash_message('error', $exception->getMessage());
+        } catch (Throwable $exception) {
+            error_log('Email OTP verification failed (' . get_class($exception) . ').');
+            flash_message('error', 'بررسی کد ایمیل انجام نشد. لطفاً دوباره تلاش کنید.');
+        }
+        redirect_to('/login?method=email');
+    }
+
+    public function googleStart()
+    {
+        if (!empty($_SESSION['user_id'])) redirect_to('/account');
+        try {
+            $state = bin2hex(random_bytes(32));
+            $_SESSION['google_oauth_state'] = $state;
+            $_SESSION['google_oauth_started_at'] = time();
+            $url = (new GoogleOAuthService())->authorizationUrl($state);
+            header('Location: ' . $url, true, 302);
+            exit;
+        } catch (Throwable $exception) {
+            unset($_SESSION['google_oauth_state'], $_SESSION['google_oauth_started_at']);
+            error_log('Google OAuth start failed (' . get_class($exception) . ').');
+            flash_message('error', 'ورود با گوگل هنوز پیکربندی نشده است. تنظیمات OAuth را بررسی کنید.');
+            redirect_to('/login');
+        }
+    }
+
+    public function googleCallback()
+    {
+        $expectedState = isset($_SESSION['google_oauth_state']) ? (string) $_SESSION['google_oauth_state'] : '';
+        $startedAt = isset($_SESSION['google_oauth_started_at']) ? (int) $_SESSION['google_oauth_started_at'] : 0;
+        $receivedState = isset($_GET['state']) ? (string) $_GET['state'] : '';
+        unset($_SESSION['google_oauth_state'], $_SESSION['google_oauth_started_at']);
+
+        if ($expectedState === '' || $receivedState === '' || !hash_equals($expectedState, $receivedState) || $startedAt < time() - 600 || $startedAt > time()) {
+            flash_message('error', 'درخواست ورود گوگل معتبر یا به‌روز نیست؛ دوباره تلاش کنید.');
+            redirect_to('/login');
+        }
+        if (!empty($_GET['error'])) {
+            flash_message('error', 'ورود با گوگل لغو شد.');
+            redirect_to('/login');
+        }
+
+        $code = isset($_GET['code']) ? (string) $_GET['code'] : '';
+        if ($code === '' || strlen($code) > 4096) {
+            flash_message('error', 'پاسخ ورود گوگل کامل نبود؛ دوباره تلاش کنید.');
+            redirect_to('/login');
+        }
+
+        try {
+            $identity = (new GoogleOAuthService())->verifiedIdentity($code);
+            $userId = (new User(Database::connection()))->signInByGoogle($identity['subject'], $identity['email']);
+            session_regenerate_id(true);
+            $_SESSION['user_id'] = $userId;
+            $_SESSION['user_email'] = $identity['email'];
+            $_SESSION['user_identifier'] = $identity['email'];
+            $_SESSION['login_success'] = true;
+            unset($_SESSION['user_mobile'], $_SESSION['otp_challenge_id'], $_SESSION['otp_mobile'], $_SESSION['email_otp_challenge_id'], $_SESSION['email_otp_address']);
+            redirect_to('/account');
+        } catch (DomainException $exception) {
+            flash_message('error', $exception->getMessage());
+        } catch (Throwable $exception) {
+            error_log('Google OAuth callback failed (' . get_class($exception) . ').');
+            flash_message('error', 'تأیید حساب گوگل انجام نشد. لطفاً دوباره تلاش کنید.');
+        }
+        redirect_to('/login');
+    }
+
     public function account()
     {
         if (empty($_SESSION['user_id'])) {
-            flash_message('error', 'برای ورود به محیط کاربری ابتدا شمارهٔ موبایل خود را تأیید کنید.');
+            flash_message('error', 'برای ورود به محیط کاربری ابتدا یکی از روش‌های ورود را تکمیل کنید.');
             redirect_to('/login');
         }
 
@@ -95,6 +214,7 @@ class AuthController extends Controller
 
         $this->render('pages/account', array(
             'mobile' => isset($_SESSION['user_mobile']) ? $_SESSION['user_mobile'] : '',
+            'identity' => isset($_SESSION['user_identifier']) ? $_SESSION['user_identifier'] : (isset($_SESSION['user_mobile']) ? $_SESSION['user_mobile'] : ''),
             'showLoginSuccess' => $justLoggedIn,
         ));
     }

@@ -74,8 +74,22 @@
 .login-success-countdown{margin:18px 0 21px!important}
 .login-success-countdown strong{display:inline-grid;place-items:center;min-width:27px;height:27px;margin-inline:3px;border-radius:8px;background:var(--surface-soft);color:var(--teal)}
 .login-success-modal .button{min-width:190px}
-.nav-user-mobile{direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-size:11px}
+.nav-user-mobile{display:inline-block;max-width:175px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-size:11px}
 @keyframes login-overlay-in{from{opacity:0}to{opacity:1}}
 @keyframes login-modal-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(max-width:760px){.login-success-modal{padding:32px 22px 27px;border-radius:17px}.login-success-modal h2{font-size:22px}.nav-user-mobile{font-size:10px}}
+@media(max-width:760px){.login-success-modal{padding:32px 22px 27px;border-radius:17px}.login-success-modal h2{font-size:22px}.nav-user-mobile{max-width:135px;font-size:10px}}
 @media(prefers-reduced-motion:reduce){.login-success-overlay,.login-success-modal{animation:none}}
+
+/* Login method selector */
+.auth-card-methods{width:100%;max-width:500px;justify-self:center}
+.auth-method-switch{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin:0 0 24px;padding:6px;border:1px solid var(--line);border-radius:11px;background:var(--surface-soft)}
+.auth-method-tab,.auth-method-google{min-height:42px;display:flex;align-items:center;justify-content:center;gap:8px;padding:7px 10px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:600 12px 'Vazirmatn',Tahoma,sans-serif;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+.auth-method-tab:hover,.auth-method-google:hover{color:var(--ink);background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.auth-method-tab.is-active{background:var(--surface);color:var(--teal);box-shadow:0 2px 9px rgba(22,51,58,.08)}
+.auth-method-google{border-inline-start:1px solid var(--line);text-decoration:none}
+.google-g{font:700 17px/1 Arial,sans-serif;color:#4285f4}
+.auth-method-panel[hidden]{display:none}
+.auth-panel-title{margin:0 0 5px;font-size:17px;line-height:1.7}
+.auth-panel-intro{margin:0 0 18px;color:var(--muted);font-size:11px;line-height:1.9}
+.auth-method-panel .otp-delivery-note{margin-top:19px}
+@media(max-width:390px){.auth-method-switch{gap:3px;padding:4px}.auth-method-tab,.auth-method-google{gap:5px;padding:6px 4px;font-size:11px}}

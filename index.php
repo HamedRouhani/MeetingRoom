@@ -8,9 +8,12 @@ require_once __DIR__ . '/app/Core/Env.php';
 require_once __DIR__ . '/app/Core/Database.php';
 require_once __DIR__ . '/app/Core/Session.php';
 require_once __DIR__ . '/app/Models/OtpChallenge.php';
+require_once __DIR__ . '/app/Models/EmailOtpChallenge.php';
 require_once __DIR__ . '/app/Models/User.php';
 require_once __DIR__ . '/app/Services/SmsIrClient.php';
 require_once __DIR__ . '/app/Services/OtpService.php';
+require_once __DIR__ . '/app/Services/EmailOtpService.php';
+require_once __DIR__ . '/app/Services/GoogleOAuthService.php';
 require_once __DIR__ . '/app/Controllers/HomeController.php';
 require_once __DIR__ . '/app/Controllers/ContactController.php';
 require_once __DIR__ . '/app/Controllers/AuthController.php';
@@ -33,6 +36,18 @@ $router->post('/otp/send', function () {
 });
 $router->post('/otp/verify', function () {
     (new App\Controllers\AuthController())->verifyCode();
+});
+$router->post('/email-otp/send', function () {
+    (new App\Controllers\AuthController())->sendEmailCode();
+});
+$router->post('/email-otp/verify', function () {
+    (new App\Controllers\AuthController())->verifyEmailCode();
+});
+$router->get('/auth/google', function () {
+    (new App\Controllers\AuthController())->googleStart();
+});
+$router->get('/auth/google/callback', function () {
+    (new App\Controllers\AuthController())->googleCallback();
 });
 $router->get('/account', function () {
     (new App\Controllers\AuthController())->account();
