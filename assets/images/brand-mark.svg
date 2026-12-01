@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="title">
+  <title id="title">AI Productivity Strategy</title>
+  <defs>
+    <linearGradient id="tile" x1="8" y1="5" x2="57" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1c9181"/>
+      <stop offset="1" stop-color="#0c5b55"/>
+    </linearGradient>
+    <linearGradient id="bars" x1="15" y1="28" x2="48" y2="51" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#c4e8da"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="19" fill="url(#tile)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="18.25" stroke="#fff" stroke-opacity=".18" stroke-width="1.5"/>
+  <path d="M14 49.5h36" stroke="#fff" stroke-opacity=".42" stroke-width="2" stroke-linecap="round"/>
+  <rect x="16" y="37" width="7" height="11" rx="3.5" fill="url(#bars)"/>
+  <rect x="28.5" y="29" width="7" height="19" rx="3.5" fill="url(#bars)"/>
+  <rect x="41" y="22" width="7" height="26" rx="3.5" fill="url(#bars)"/>
+  <path d="M19.5 34 31.8 25.5l12.7-8" stroke="#d9ed83" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m40.6 17.2 4.4-.2-.1 4.4" stroke="#d9ed83" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M49.5 10.5v7m-3.5-3.5h7m-6-2.5 5 5m0-5-5 5" stroke="#e4f59a" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

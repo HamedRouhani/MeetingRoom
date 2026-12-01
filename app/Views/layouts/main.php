@@ -10,6 +10,7 @@ if (!defined('APP_ENTRY')) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f7f2">
+  <link rel="icon" type="image/svg+xml" href="/assets/images/brand-mark.svg">
   <meta name="description" content="<?= isset($pageDescription) ? htmlspecialchars($pageDescription, ENT_QUOTES, 'UTF-8') : 'AI Productivity Strategy؛ همراه شما برای پیوند هوش مصنوعی، بهره‌وری و استراتژی در کار روزمره.' ?>">
   <title><?= isset($pageTitle) ? htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') : 'AI Productivity Strategy | هوشمندتر کار کنید، هدفمندتر پیش بروید' ?></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,7 +24,7 @@ if (!defined('APP_ENTRY')) {
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="/" aria-label="AI Productivity Strategy، صفحهٔ اصلی">
-        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <img class="brand-mark" src="/assets/images/brand-mark.svg" alt="" width="42" height="42" aria-hidden="true">
         <span class="brand-name"><strong>AI</strong><span>PRODUCTIVITY</span><small>STRATEGY</small></span>
       </a>
       <button class="menu-toggle" type="button" aria-label="باز کردن منو" aria-expanded="false" aria-controls="primary-nav">
@@ -46,6 +47,6 @@ if (!defined('APP_ENTRY')) {
 
   <?php require $contentView; ?>
 
-  <footer class="site-footer"><div class="container footer-main"><a class="brand footer-brand" href="/" aria-label="AI Productivity Strategy، بازگشت به بالا"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span><span class="brand-name"><strong>AI</strong><span>PRODUCTIVITY</span><small>STRATEGY</small></span></a><p>هوش مصنوعی، بهره‌وری و استراتژی<br>برای آیندهٔ بهترِ کار.</p><nav aria-label="پیوندهای پاورقی"><a href="/#approach">رویکرد ما</a><a href="/#services">حوزه‌های کاری</a><a href="/#platform">نرم‌افزارها</a><a href="/contact">تماس با ما</a></nav><a class="back-top" href="/#top">بازگشت به بالا ↑</a></div><div class="container footer-bottom"><span>© <span id="current-year">2026</span> AI Productivity Strategy</span><span>ساخته‌شده برای کارِ هدفمندتر</span></div></footer>
+  <footer class="site-footer"><div class="container footer-main"><a class="brand footer-brand" href="/" aria-label="AI Productivity Strategy، بازگشت به بالا"><img class="brand-mark" src="/assets/images/brand-mark.svg" alt="" width="42" height="42" aria-hidden="true"><span class="brand-name"><strong>AI</strong><span>PRODUCTIVITY</span><small>STRATEGY</small></span></a><p>هوش مصنوعی، بهره‌وری و استراتژی<br>برای آیندهٔ بهترِ کار.</p><nav aria-label="پیوندهای پاورقی"><a href="/#approach">رویکرد ما</a><a href="/#services">حوزه‌های کاری</a><a href="/#platform">نرم‌افزارها</a><a href="/contact">تماس با ما</a></nav><a class="back-top" href="/#top">بازگشت به بالا ↑</a></div><div class="container footer-bottom"><span>© <span id="current-year">2026</span> AI Productivity Strategy</span><span>ساخته‌شده برای کارِ هدفمندتر</span></div></footer>
 </body>
 </html>
