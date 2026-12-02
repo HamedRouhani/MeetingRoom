@@ -81,6 +81,183 @@
     });
   });
 
+  var nativeStart = document.querySelector('[data-native-start]');
+  var jalaliPicker = document.querySelector('[data-jalali-picker]');
+  if (nativeStart && jalaliPicker && window.Intl && Intl.DateTimeFormat) {
+    try {
+      var jalaliPartsFormatter = new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn', {
+        timeZone: 'UTC', year: 'numeric', month: 'numeric', day: 'numeric'
+      });
+      var tehranPartsFormatter = new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn', {
+        timeZone: 'Asia/Tehran', year: 'numeric', month: 'numeric', day: 'numeric'
+      });
+      var jalaliMonthFormatter = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+        timeZone: 'UTC', year: 'numeric', month: 'long'
+      });
+      var jalaliDateFormatter = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+        timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric'
+      });
+      var jalaliDayFormatter = new Intl.NumberFormat('fa-IR');
+      if (jalaliPartsFormatter.resolvedOptions().calendar !== 'persian') throw new Error('Persian calendar unavailable');
+
+      var dateTrigger = document.getElementById('jalali-date-display');
+      var calendar = document.getElementById('jalali-calendar');
+      var monthLabel = jalaliPicker.querySelector('[data-jalali-month]');
+      var daysGrid = jalaliPicker.querySelector('[data-jalali-days]');
+      var hiddenStart = document.getElementById('meeting-start-value');
+      var timeInput = document.getElementById('meeting-time');
+      var selectedDateLabel = jalaliPicker.querySelector('[data-jalali-date-label]');
+      var selectedDate = null;
+      var viewYear = 0;
+      var viewMonth = 0;
+
+      function dateParts(formatter, date) {
+        var values = {};
+        formatter.formatToParts(date).forEach(function (part) {
+          if (part.type === 'year' || part.type === 'month' || part.type === 'day') values[part.type] = Number(part.value);
+        });
+        return values;
+      }
+      function gregorianDateKey(date) {
+        return date.getUTCFullYear() + '-' + String(date.getUTCMonth() + 1).padStart(2, '0') + '-' + String(date.getUTCDate()).padStart(2, '0');
+      }
+      function jalaliToDate(year, month, day) {
+        var daysBeforeMonth = month <= 6 ? (month - 1) * 31 : 186 + (month - 7) * 30;
+        var firstDay = null;
+        for (var gregYear = year + 621; gregYear <= year + 622 && !firstDay; gregYear += 1) {
+          for (var marchDay = 18; marchDay <= 22; marchDay += 1) {
+            var candidate = new Date(Date.UTC(gregYear, 2, marchDay));
+            var candidateParts = dateParts(jalaliPartsFormatter, candidate);
+            if (candidateParts.year === year && candidateParts.month === 1 && candidateParts.day === 1) {
+              firstDay = candidate;
+              break;
+            }
+          }
+        }
+        if (!firstDay) throw new Error('Unable to resolve Persian year');
+        firstDay.setUTCDate(firstDay.getUTCDate() + daysBeforeMonth + day - 1);
+        return firstDay;
+      }
+      function syncStartValue() {
+        if (selectedDate && timeInput.value) hiddenStart.value = selectedDate + 'T' + timeInput.value;
+      }
+      function closeCalendar() {
+        calendar.hidden = true;
+        dateTrigger.setAttribute('aria-expanded', 'false');
+      }
+      function renderCalendar() {
+        monthLabel.textContent = jalaliMonthFormatter.format(jalaliToDate(viewYear, viewMonth, 1));
+        daysGrid.textContent = '';
+        var firstDate = jalaliToDate(viewYear, viewMonth, 1);
+        var startOffset = (firstDate.getUTCDay() + 1) % 7;
+        var nextMonthYear = viewMonth === 12 ? viewYear + 1 : viewYear;
+        var nextMonth = viewMonth === 12 ? 1 : viewMonth + 1;
+        var monthLength = Math.round((jalaliToDate(nextMonthYear, nextMonth, 1) - firstDate) / 86400000);
+        var todayParts = dateParts(tehranPartsFormatter, new Date());
+        var todayKey = gregorianDateKey(jalaliToDate(todayParts.year, todayParts.month, todayParts.day));
+        for (var blank = 0; blank < startOffset; blank += 1) {
+          var spacer = document.createElement('span');
+          spacer.className = 'jalali-calendar-spacer';
+          spacer.setAttribute('aria-hidden', 'true');
+          daysGrid.appendChild(spacer);
+        }
+        for (var day = 1; day <= monthLength; day += 1) {
+          var dateKey = gregorianDateKey(jalaliToDate(viewYear, viewMonth, day));
+          var dayButton = document.createElement('button');
+          dayButton.type = 'button';
+          dayButton.className = 'jalali-calendar-day';
+          dayButton.textContent = jalaliDayFormatter.format(day);
+          dayButton.setAttribute('role', 'gridcell');
+          dayButton.setAttribute('aria-label', jalaliDateFormatter.format(jalaliToDate(viewYear, viewMonth, day)));
+          if (dateKey < todayKey) dayButton.disabled = true;
+          if (dateKey === todayKey) dayButton.classList.add('is-today');
+          if (dateKey === selectedDate) {
+            dayButton.classList.add('is-selected');
+            dayButton.setAttribute('aria-pressed', 'true');
+          }
+          dayButton.addEventListener('click', function (event) {
+            selectedDate = event.currentTarget.getAttribute('data-date');
+            selectedDateLabel.textContent = jalaliDateFormatter.format(new Date(selectedDate + 'T00:00:00Z'));
+            dateTrigger.setAttribute('aria-label', 'تاریخ انتخاب‌شده: ' + selectedDateLabel.textContent);
+            syncStartValue();
+            closeCalendar();
+            renderCalendar();
+          });
+          dayButton.setAttribute('data-date', dateKey);
+          daysGrid.appendChild(dayButton);
+        }
+      }
+
+      var initialMatch = nativeStart.value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})$/);
+      if (initialMatch) {
+        selectedDate = initialMatch[1] + '-' + initialMatch[2] + '-' + initialMatch[3];
+        timeInput.value = initialMatch[4];
+      }
+      if (!selectedDate) {
+        var initialToday = dateParts(tehranPartsFormatter, new Date());
+        selectedDate = gregorianDateKey(jalaliToDate(initialToday.year, initialToday.month, initialToday.day));
+      }
+      var selectedParts = dateParts(jalaliPartsFormatter, new Date(selectedDate + 'T00:00:00Z'));
+      viewYear = selectedParts.year;
+      viewMonth = selectedParts.month;
+      selectedDateLabel.textContent = jalaliDateFormatter.format(new Date(selectedDate + 'T00:00:00Z'));
+      dateTrigger.setAttribute('aria-label', 'تاریخ انتخاب‌شده: ' + selectedDateLabel.textContent);
+      nativeStart.disabled = true;
+      nativeStart.removeAttribute('name');
+      nativeStart.hidden = true;
+      hiddenStart.name = 'starts_at';
+      jalaliPicker.hidden = false;
+      syncStartValue();
+      renderCalendar();
+
+      dateTrigger.addEventListener('click', function () {
+        calendar.hidden = !calendar.hidden;
+        dateTrigger.setAttribute('aria-expanded', String(!calendar.hidden));
+      });
+      timeInput.addEventListener('input', syncStartValue);
+      jalaliPicker.querySelector('[data-jalali-prev]').addEventListener('click', function () {
+        viewMonth -= 1;
+        if (viewMonth < 1) { viewMonth = 12; viewYear -= 1; }
+        renderCalendar();
+      });
+      jalaliPicker.querySelector('[data-jalali-next]').addEventListener('click', function () {
+        viewMonth += 1;
+        if (viewMonth > 12) { viewMonth = 1; viewYear += 1; }
+        renderCalendar();
+      });
+      jalaliPicker.querySelector('[data-jalali-today]').addEventListener('click', function () {
+        var today = dateParts(tehranPartsFormatter, new Date());
+        selectedDate = gregorianDateKey(jalaliToDate(today.year, today.month, today.day));
+        viewYear = today.year;
+        viewMonth = today.month;
+        selectedDateLabel.textContent = jalaliDateFormatter.format(new Date(selectedDate + 'T00:00:00Z'));
+        syncStartValue();
+        closeCalendar();
+        renderCalendar();
+      });
+      document.addEventListener('click', function (event) {
+        if (!jalaliPicker.contains(event.target)) closeCalendar();
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !calendar.hidden) { closeCalendar(); dateTrigger.focus(); }
+      });
+      nativeStart.form.addEventListener('submit', function (event) {
+        syncStartValue();
+        if (!selectedDate || !timeInput.value) {
+          event.preventDefault();
+          if (!selectedDate) dateTrigger.focus(); else timeInput.focus();
+        }
+      });
+    } catch (calendarError) {
+      jalaliPicker.hidden = true;
+      var fallbackValue = document.getElementById('meeting-start-value');
+      if (fallbackValue) fallbackValue.removeAttribute('name');
+      nativeStart.disabled = false;
+      nativeStart.name = 'starts_at';
+      nativeStart.hidden = false;
+    }
+  }
+
   var year = document.getElementById('current-year');
   if (year) year.textContent = String(new Date().getFullYear());
 

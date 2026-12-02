@@ -33,7 +33,24 @@ $selectedStart = isset($oldInput['starts_at']) ? $oldInput['starts_at'] : $defau
         <div class="meeting-form-fields">
           <label class="meeting-field meeting-field-full" for="meeting-title"><b>عنوان جلسه</b><input id="meeting-title" name="title" type="text" maxlength="150" value="<?= e(isset($oldInput['title']) ? $oldInput['title'] : '') ?>" placeholder="مثلاً: برنامه‌ریزی فصل آینده" required><small>عنوانی کوتاه که شرکت‌کنندگان به‌آسانی تشخیص دهند.</small></label>
           <label class="meeting-field meeting-field-full" for="meeting-purpose"><b>هدف جلسه <span>اختیاری</span></b><textarea id="meeting-purpose" name="purpose" rows="3" maxlength="1500" placeholder="در پایان جلسه می‌خواهیم به چه نتیجه‌ای برسیم؟"><?= e(isset($oldInput['purpose']) ? $oldInput['purpose'] : '') ?></textarea><small>این متن برای آماده‌سازی جلسه استفاده می‌شود و در صفحهٔ جلسه قابل مرور خواهد بود.</small></label>
-          <label class="meeting-field" for="meeting-start"><b>زمان شروع</b><input id="meeting-start" name="starts_at" type="datetime-local" value="<?= e($selectedStart) ?>" required><small>بر اساس ساعت تهران</small></label>
+          <div class="meeting-field meeting-start-field">
+            <b>زمان شروع</b>
+            <input id="meeting-start" name="starts_at" type="datetime-local" value="<?= e($selectedStart) ?>" required data-native-start>
+            <div class="jalali-picker" data-jalali-picker hidden>
+              <div class="jalali-date-time-row">
+                <div class="jalali-date-control"><label for="jalali-date-display">تاریخ شمسی</label><button id="jalali-date-display" class="jalali-date-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="jalali-calendar"><span aria-hidden="true">▦</span><span data-jalali-date-label></span><span class="jalali-trigger-chevron" aria-hidden="true">⌄</span></button></div>
+                <label class="jalali-time-control" for="meeting-time"><span>ساعت تهران</span><input id="meeting-time" type="time" value="16:30" required></label>
+              </div>
+              <input id="meeting-start-value" type="hidden">
+              <div id="jalali-calendar" class="jalali-calendar" role="dialog" aria-label="انتخاب تاریخ شمسی" hidden>
+                <div class="jalali-calendar-header"><button type="button" data-jalali-prev aria-label="ماه قبل">‹</button><div><b data-jalali-month></b><small>تقویم هجری شمسی</small></div><button type="button" data-jalali-next aria-label="ماه بعد">›</button></div>
+                <div class="jalali-calendar-weekdays" aria-hidden="true"><span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span></div>
+                <div class="jalali-calendar-grid" data-jalali-days role="grid" aria-label="روزهای ماه"></div>
+                <div class="jalali-calendar-footer"><span>هفته از شنبه آغاز می‌شود</span><button type="button" data-jalali-today>رفتن به امروز</button></div>
+              </div>
+            </div>
+            <small>تاریخ با تقویم شمسی و ساعت تهران ثبت می‌شود.</small>
+          </div>
           <label class="meeting-field" for="meeting-duration"><b>مدت جلسه</b><select id="meeting-duration" name="duration_minutes" required><?php foreach (array(15, 30, 45, 60, 90, 120) as $minutes): ?><option value="<?= $minutes ?>" <?= (string) $minutes === (string) $selectedDuration ? 'selected' : '' ?>><?= $minutes ?> دقیقه</option><?php endforeach; ?></select><small>زمان‌ها در دستور جلسه تقسیم می‌شوند.</small></label>
         </div>
       </section>
