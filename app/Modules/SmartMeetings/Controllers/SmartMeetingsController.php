@@ -28,9 +28,9 @@ class SmartMeetingsController extends Controller
         $utcTimezone = new DateTimeZone('UTC');
         foreach ($meetings as &$meeting) {
             $meeting['type_label'] = $preparation->typeLabel($meeting['meeting_type']);
-            $meeting['starts_at_local'] = (new DateTimeImmutable($meeting['starts_at'], $utcTimezone))
-                ->setTimezone($localTimezone)
-                ->format('Y-m-d H:i');
+            $meetingDate = new DateTimeImmutable($meeting['starts_at'], $utcTimezone);
+            $meeting['starts_at_local'] = $meetingDate->setTimezone($localTimezone)->format('Y-m-d H:i');
+            $meeting['starts_at_iso'] = $meetingDate->format('Y-m-d\TH:i:s\Z');
         }
         unset($meeting);
 
@@ -143,9 +143,9 @@ class SmartMeetingsController extends Controller
         }
 
         $meeting['type_label'] = (new MeetingPreparationService())->typeLabel($meeting['meeting_type']);
-        $meeting['starts_at_local'] = (new DateTimeImmutable($meeting['starts_at'], new DateTimeZone('UTC')))
-            ->setTimezone(new DateTimeZone('Asia/Tehran'))
-            ->format('Y-m-d H:i');
+        $meetingDate = new DateTimeImmutable($meeting['starts_at'], new DateTimeZone('UTC'));
+        $meeting['starts_at_local'] = $meetingDate->setTimezone(new DateTimeZone('Asia/Tehran'))->format('Y-m-d H:i');
+        $meeting['starts_at_iso'] = $meetingDate->format('Y-m-d\TH:i:s\Z');
 
         $this->render('modules/smart_meeting_detail', array(
             'pageTitle' => $meeting['title'] . ' | جلسه‌یار هوشمند',

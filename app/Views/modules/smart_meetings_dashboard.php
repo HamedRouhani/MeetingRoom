@@ -13,7 +13,7 @@ if (!defined('APP_ENTRY')) { http_response_code(404); exit; }
           <a class="meeting-list-card" href="/smart-meetings/meeting?id=<?= (int) $meeting['id'] ?>">
             <span class="meeting-list-icon" aria-hidden="true">◷</span>
             <span class="meeting-list-main"><b><?= e($meeting['title']) ?></b><small><?= e($meeting['type_label']) ?> <i>·</i> <?= (int) $meeting['duration_minutes'] ?> دقیقه</small></span>
-            <span class="meeting-list-date" dir="ltr"><?= e($meeting['starts_at_local']) ?><small>ساعت تهران</small></span>
+            <time class="meeting-list-date" datetime="<?= e($meeting['starts_at_iso']) ?>" data-jalali-datetime><?= e($meeting['starts_at_local']) ?><small>ساعت تهران</small></time>
             <span class="meeting-status-pill"><?= $meeting['status'] === 'planned' ? 'برنامه‌ریزی‌شده' : e($meeting['status']) ?></span>
             <span class="meeting-list-arrow" aria-hidden="true">←</span>
           </a>

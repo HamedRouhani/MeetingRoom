@@ -258,6 +258,25 @@
     }
   }
 
+  if (window.Intl && Intl.DateTimeFormat) {
+    try {
+      var meetingDateFormatter = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+        timeZone: 'Asia/Tehran', year: 'numeric', month: 'long', day: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+      if (meetingDateFormatter.resolvedOptions().calendar === 'persian') {
+        document.querySelectorAll('[data-jalali-datetime][datetime]').forEach(function (dateElement) {
+          var meetingDate = new Date(dateElement.getAttribute('datetime'));
+          if (!Number.isNaN(meetingDate.getTime())) {
+            var timeLabel = dateElement.querySelector('small');
+            dateElement.firstChild.textContent = meetingDateFormatter.format(meetingDate);
+            if (!timeLabel) dateElement.textContent = meetingDateFormatter.format(meetingDate);
+          }
+        });
+      }
+    } catch (meetingDateError) { /* Keep the server-rendered date if Persian formatting is unavailable. */ }
+  }
+
   var year = document.getElementById('current-year');
   if (year) year.textContent = String(new Date().getFullYear());
 
