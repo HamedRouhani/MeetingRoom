@@ -16,6 +16,7 @@ $activeMethod = isset($activeMethod) ? $activeMethod : 'mobile';
       <span class="auth-card-kicker">محیط کاربری</span>
       <h2>به حساب خود وارد شوید</h2>
       <p class="auth-card-intro">روش ورود را انتخاب کنید تا ادامه دهید.</p>
+      <?php if (!empty($authContext)): ?><div class="auth-intent-note" role="status"><span aria-hidden="true">✳</span><?= e($authContext) ?></div><?php endif; ?>
       <?php if ($flash): ?><div class="auth-alert auth-alert-<?= e($flash['type']) ?>" role="status"><?= e($flash['message']) ?></div><?php endif; ?>
       <div class="auth-method-switch" role="group" aria-label="روش ورود">
         <button type="button" class="auth-method-tab <?= $activeMethod === 'mobile' ? 'is-active' : '' ?>" aria-pressed="<?= $activeMethod === 'mobile' ? 'true' : 'false' ?>" aria-controls="login-panel-mobile" data-auth-tab="mobile">موبایل</button>

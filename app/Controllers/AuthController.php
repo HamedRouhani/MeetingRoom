@@ -19,12 +19,14 @@ class AuthController extends Controller
 {
     public function login()
     {
+        $this->rememberAuthReturnTarget();
         if (!empty($_SESSION['user_id'])) {
-            redirect_to('/account');
+            $this->redirectAfterLogin();
         }
 
         $this->render('pages/login', array(
             'flash' => pull_flash_message(),
+            'authContext' => $this->authContextLabel(),
             'challengeId' => isset($_SESSION['otp_challenge_id']) ? (int) $_SESSION['otp_challenge_id'] : 0,
             'mobile' => isset($_SESSION['otp_mobile']) ? $_SESSION['otp_mobile'] : '',
             'emailChallengeId' => isset($_SESSION['email_otp_challenge_id']) ? (int) $_SESSION['email_otp_challenge_id'] : 0,
@@ -79,7 +81,7 @@ class AuthController extends Controller
             $_SESSION['user_identifier'] = $user['mobile'];
             $_SESSION['login_success'] = true;
             unset($_SESSION['otp_challenge_id'], $_SESSION['otp_mobile']);
-            redirect_to('/account');
+            $this->redirectAfterLogin();
         } catch (DomainException $exception) {
             flash_message('error', $exception->getMessage());
         } catch (Throwable $exception) {
@@ -133,7 +135,7 @@ class AuthController extends Controller
             $_SESSION['user_identifier'] = $user['email'];
             $_SESSION['login_success'] = true;
             unset($_SESSION['email_otp_challenge_id'], $_SESSION['email_otp_address']);
-            redirect_to('/account');
+            $this->redirectAfterLogin();
         } catch (DomainException $exception) {
             flash_message('error', $exception->getMessage());
         } catch (Throwable $exception) {
@@ -194,7 +196,7 @@ class AuthController extends Controller
             $_SESSION['user_identifier'] = $identity['email'];
             $_SESSION['login_success'] = true;
             unset($_SESSION['user_mobile'], $_SESSION['otp_challenge_id'], $_SESSION['otp_mobile'], $_SESSION['email_otp_challenge_id'], $_SESSION['email_otp_address']);
-            redirect_to('/account');
+            $this->redirectAfterLogin();
         } catch (DomainException $exception) {
             flash_message('error', $exception->getMessage());
         } catch (Throwable $exception) {
@@ -236,6 +238,50 @@ class AuthController extends Controller
             $this->render('pages/error', array('message' => 'نشست شما معتبر نیست. صفحه را تازه کنید و دوباره تلاش کنید.'));
             exit;
         }
+    }
+
+    private function rememberAuthReturnTarget()
+    {
+        $allowed = array('/smart-meetings/start/create', '/smart-meetings/start/join');
+        $target = isset($_GET['next']) ? (string) $_GET['next'] : '';
+        if (in_array($target, $allowed, true)) {
+            $_SESSION['auth_return_to'] = $target;
+            $_SESSION['auth_return_started_at'] = time();
+        }
+    }
+
+    private function authContextLabel()
+    {
+        $target = $this->pendingAuthReturnTarget();
+        if ($target === '') {
+            return '';
+        }
+        return $target === '/smart-meetings/start/create'
+            ? 'برای شروع ساخت جلسه وارد شوید.'
+            : 'برای ادامهٔ پیوستن به جلسه وارد شوید.';
+    }
+
+    private function pendingAuthReturnTarget()
+    {
+        $allowed = array('/smart-meetings/start/create', '/smart-meetings/start/join');
+        $target = isset($_SESSION['auth_return_to']) ? (string) $_SESSION['auth_return_to'] : '';
+        $startedAt = isset($_SESSION['auth_return_started_at']) ? (int) $_SESSION['auth_return_started_at'] : 0;
+        if (!in_array($target, $allowed, true) || $startedAt < time() - 1800 || $startedAt > time()) {
+            unset($_SESSION['auth_return_to'], $_SESSION['auth_return_started_at']);
+            return '';
+        }
+        return $target;
+    }
+
+    private function redirectAfterLogin()
+    {
+        $target = $this->pendingAuthReturnTarget();
+        unset($_SESSION['auth_return_to'], $_SESSION['auth_return_started_at']);
+        if ($target !== '') {
+            unset($_SESSION['login_success']);
+            redirect_to($target);
+        }
+        redirect_to('/account');
     }
 
     private function normalizeMobile($value)
