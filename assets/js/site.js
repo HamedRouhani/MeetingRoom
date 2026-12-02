@@ -71,6 +71,16 @@
     });
   }
 
+  var meetingTypeInputs = document.querySelectorAll('.meeting-type-option input[name="meeting_type"]');
+  meetingTypeInputs.forEach(function (input) {
+    input.addEventListener('change', function () {
+      document.querySelectorAll('.meeting-type-option').forEach(function (option) {
+        var selected = option.querySelector('input[name="meeting_type"]') === input;
+        option.classList.toggle('is-selected', selected);
+      });
+    });
+  });
+
   var year = document.getElementById('current-year');
   if (year) year.textContent = String(new Date().getFullYear());
 

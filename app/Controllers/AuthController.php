@@ -242,7 +242,7 @@ class AuthController extends Controller
 
     private function rememberAuthReturnTarget()
     {
-        $allowed = array('/smart-meetings/start/create', '/smart-meetings/start/join');
+        $allowed = array('/smart-meetings/start/create', '/smart-meetings/start/join', '/smart-meetings/create');
         $target = isset($_GET['next']) ? (string) $_GET['next'] : '';
         if (in_array($target, $allowed, true)) {
             $_SESSION['auth_return_to'] = $target;
@@ -256,14 +256,14 @@ class AuthController extends Controller
         if ($target === '') {
             return '';
         }
-        return $target === '/smart-meetings/start/create'
+        return in_array($target, array('/smart-meetings/start/create', '/smart-meetings/create'), true)
             ? 'برای شروع ساخت جلسه وارد شوید.'
             : 'برای ادامهٔ پیوستن به جلسه وارد شوید.';
     }
 
     private function pendingAuthReturnTarget()
     {
-        $allowed = array('/smart-meetings/start/create', '/smart-meetings/start/join');
+        $allowed = array('/smart-meetings/start/create', '/smart-meetings/start/join', '/smart-meetings/create');
         $target = isset($_SESSION['auth_return_to']) ? (string) $_SESSION['auth_return_to'] : '';
         $startedAt = isset($_SESSION['auth_return_started_at']) ? (int) $_SESSION['auth_return_started_at'] : 0;
         if (!in_array($target, $allowed, true) || $startedAt < time() - 1800 || $startedAt > time()) {
