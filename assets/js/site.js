@@ -81,6 +81,58 @@
     });
   });
 
+  document.querySelectorAll('[data-agenda-editor]').forEach(function (editor) {
+    var rows = editor.querySelector('[data-agenda-rows]');
+    var template = editor.querySelector('[data-agenda-template]');
+    var totalLabel = editor.querySelector('[data-agenda-total]');
+    var totalAllowed = Number(editor.getAttribute('data-total-minutes')) || 0;
+    var persianNumbers = window.Intl && Intl.NumberFormat ? new Intl.NumberFormat('fa-IR') : { format: String };
+
+    function refreshAgendaEditor() {
+      var rowItems = rows.querySelectorAll('[data-agenda-row]');
+      var total = 0;
+      rowItems.forEach(function (row, index) {
+        var indexLabel = row.querySelector('[data-agenda-index]');
+        var minuteInput = row.querySelector('input[name="agenda_minutes[]"]');
+        if (indexLabel) indexLabel.textContent = persianNumbers.format(index + 1);
+        if (minuteInput) total += Number(minuteInput.value) || 0;
+      });
+      totalLabel.textContent = 'جمع زمان: ' + persianNumbers.format(total) + ' از ' + persianNumbers.format(totalAllowed) + ' دقیقه';
+      totalLabel.classList.toggle('is-balanced', total === totalAllowed);
+      editor.querySelectorAll('[data-agenda-remove]').forEach(function (button) {
+        button.disabled = rowItems.length <= 1;
+      });
+      var addButton = editor.querySelector('[data-agenda-add]');
+      if (addButton) addButton.disabled = rowItems.length >= 12;
+    }
+
+    editor.addEventListener('input', function (event) {
+      if (event.target.matches('input[name="agenda_minutes[]"]')) refreshAgendaEditor();
+    });
+    editor.addEventListener('click', function (event) {
+      var removeButton = event.target.closest('[data-agenda-remove]');
+      if (removeButton && rows.querySelectorAll('[data-agenda-row]').length > 1) {
+        removeButton.closest('[data-agenda-row]').remove();
+        refreshAgendaEditor();
+        return;
+      }
+      if (event.target.closest('[data-agenda-add]')) {
+        if (rows.querySelectorAll('[data-agenda-row]').length >= 12) return;
+        var newRow = template.content.firstElementChild.cloneNode(true);
+        rows.appendChild(newRow);
+        refreshAgendaEditor();
+        newRow.querySelector('input[name="agenda_title[]"]').focus();
+      }
+    });
+    refreshAgendaEditor();
+  });
+
+  document.querySelectorAll('[data-confirm-cancel]').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      if (!window.confirm('جلسه لغو شود؟ پس از لغو، دستور جلسه قابل ویرایش نخواهد بود.')) event.preventDefault();
+    });
+  });
+
   var nativeStart = document.querySelector('[data-native-start]');
   var jalaliPicker = document.querySelector('[data-jalali-picker]');
   if (nativeStart && jalaliPicker && window.Intl && Intl.DateTimeFormat) {

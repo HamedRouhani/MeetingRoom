@@ -1,5 +1,6 @@
 <?php
 if (!defined('APP_ENTRY')) { http_response_code(404); exit; }
+$statusLabels = array('planned' => 'برنامه‌ریزی‌شده', 'live' => 'در حال برگزاری', 'completed' => 'پایان‌یافته', 'cancelled' => 'لغوشده');
 ?>
 <main id="main" class="meetings-dashboard-page">
   <section class="container meetings-dashboard-shell">
@@ -14,7 +15,7 @@ if (!defined('APP_ENTRY')) { http_response_code(404); exit; }
             <span class="meeting-list-icon" aria-hidden="true">◷</span>
             <span class="meeting-list-main"><b><?= e($meeting['title']) ?></b><small><?= e($meeting['type_label']) ?> <i>·</i> <?= (int) $meeting['duration_minutes'] ?> دقیقه</small></span>
             <time class="meeting-list-date" datetime="<?= e($meeting['starts_at_iso']) ?>" data-jalali-datetime><?= e($meeting['starts_at_local']) ?><small>ساعت تهران</small></time>
-            <span class="meeting-status-pill"><?= $meeting['status'] === 'planned' ? 'برنامه‌ریزی‌شده' : e($meeting['status']) ?></span>
+            <span class="meeting-status-pill meeting-status-<?= e($meeting['status']) ?>"><?= e(isset($statusLabels[$meeting['status']]) ? $statusLabels[$meeting['status']] : 'جلسه') ?></span>
             <span class="meeting-list-arrow" aria-hidden="true">←</span>
           </a>
         <?php endforeach; ?>

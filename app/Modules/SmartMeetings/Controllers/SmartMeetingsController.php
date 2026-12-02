@@ -146,6 +146,10 @@ class SmartMeetingsController extends Controller
         $meetingDate = new DateTimeImmutable($meeting['starts_at'], new DateTimeZone('UTC'));
         $meeting['starts_at_local'] = $meetingDate->setTimezone(new DateTimeZone('Asia/Tehran'))->format('Y-m-d H:i');
         $meeting['starts_at_iso'] = $meetingDate->format('Y-m-d\TH:i:s\Z');
+        if (isset($_SESSION['smart_meeting_agenda_old'][$meetingId])) {
+            $meeting['agenda'] = $_SESSION['smart_meeting_agenda_old'][$meetingId];
+            unset($_SESSION['smart_meeting_agenda_old'][$meetingId]);
+        }
 
         $this->render('modules/smart_meeting_detail', array(
             'pageTitle' => $meeting['title'] . ' | جلسه‌یار هوشمند',
@@ -154,6 +158,84 @@ class SmartMeetingsController extends Controller
             'flash' => pull_flash_message(),
             'activeNav' => 'products',
         ));
+    }
+
+    public function updateAgenda()
+    {
+        $this->requireUser('/smart-meetings');
+        $meetingId = isset($_POST['meeting_id']) && ctype_digit((string) $_POST['meeting_id']) ? (int) $_POST['meeting_id'] : 0;
+        if (!csrf_is_valid(isset($_POST['_csrf']) ? $_POST['_csrf'] : null)) {
+            http_response_code(419);
+            $this->render('pages/error', array('message' => 'نشست شما معتبر نیست. صفحه را تازه کنید و دوباره تلاش کنید.'));
+            return;
+        }
+
+        $titles = isset($_POST['agenda_title']) && is_array($_POST['agenda_title']) ? array_values($_POST['agenda_title']) : array();
+        $minutes = isset($_POST['agenda_minutes']) && is_array($_POST['agenda_minutes']) ? array_values($_POST['agenda_minutes']) : array();
+        $items = array();
+        foreach ($titles as $index => $title) {
+            $items[] = array(
+                'title' => trim(is_scalar($title) ? (string) $title : ''),
+                'duration_minutes' => isset($minutes[$index]) && is_scalar($minutes[$index]) ? (string) $minutes[$index] : '',
+            );
+        }
+        if ($meetingId < 1 || count($items) < 1 || count($items) > 12 || count($titles) !== count($minutes)) {
+            $this->agendaError($meetingId, $items, 'دستور جلسه باید بین ۱ تا ۱۲ بخش داشته باشد.');
+        }
+
+        $meeting = (new Meeting(Database::connection()))->findForUser($meetingId, $_SESSION['user_id']);
+        if (!$meeting || $meeting['status'] !== 'planned') {
+            flash_message('error', 'فقط دستور جلسهٔ برنامه‌ریزی‌شده قابل ویرایش است.');
+            redirect_to('/smart-meetings');
+        }
+
+        $totalMinutes = 0;
+        foreach ($items as $item) {
+            $titleLength = preg_match_all('/./us', $item['title'], $titleCharacters);
+            if ($item['title'] === '' || $titleLength === false || $titleLength > 160 || !preg_match('/^[0-9]{1,3}$/', $item['duration_minutes'])) {
+                $this->agendaError($meetingId, $items, 'عنوان هر بخش را وارد کنید و مدت آن را به دقیقه بنویسید.');
+            }
+            $item['duration_minutes'] = (int) $item['duration_minutes'];
+            if ($item['duration_minutes'] < 1 || $item['duration_minutes'] > 120) {
+                $this->agendaError($meetingId, $items, 'مدت هر بخش باید بین ۱ تا ۱۲۰ دقیقه باشد.');
+            }
+            $totalMinutes += $item['duration_minutes'];
+        }
+        if ($totalMinutes !== (int) $meeting['duration_minutes']) {
+            $this->agendaError($meetingId, $items, 'جمع زمان بخش‌ها باید دقیقاً برابر با مدت جلسه (' . (int) $meeting['duration_minutes'] . ' دقیقه) باشد.');
+        }
+
+        foreach ($items as &$item) {
+            $item['duration_minutes'] = (int) $item['duration_minutes'];
+        }
+        unset($item);
+
+        try {
+            $updated = (new Meeting(Database::connection()))->updateAgendaForUser($meetingId, $_SESSION['user_id'], $items);
+            if (!$updated) {
+                flash_message('error', 'این جلسه دیگر قابل ویرایش نیست.');
+            } else {
+                flash_message('success', 'دستور جلسه ذخیره شد.');
+            }
+        } catch (Throwable $exception) {
+            error_log('[SmartMeetings] agenda update failed (' . get_class($exception) . ').');
+            flash_message('error', 'ذخیرهٔ دستور جلسه انجام نشد. دوباره تلاش کنید.');
+        }
+        redirect_to('/smart-meetings/meeting?id=' . $meetingId);
+    }
+
+    public function cancel()
+    {
+        $this->requireUser('/smart-meetings');
+        $meetingId = isset($_POST['meeting_id']) && ctype_digit((string) $_POST['meeting_id']) ? (int) $_POST['meeting_id'] : 0;
+        if (!csrf_is_valid(isset($_POST['_csrf']) ? $_POST['_csrf'] : null)) {
+            http_response_code(419);
+            $this->render('pages/error', array('message' => 'نشست شما معتبر نیست. صفحه را تازه کنید و دوباره تلاش کنید.'));
+            return;
+        }
+        $cancelled = $meetingId > 0 && (new Meeting(Database::connection()))->cancelForUser($meetingId, $_SESSION['user_id']);
+        flash_message($cancelled ? 'success' : 'error', $cancelled ? 'جلسه لغو شد.' : 'این جلسه قابل لغو نیست.');
+        redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
     }
 
     public function overview()
@@ -212,5 +294,14 @@ class SmartMeetingsController extends Controller
         $_SESSION['smart_meeting_form_old'] = $input;
         flash_message('error', $message);
         redirect_to('/smart-meetings/create');
+    }
+
+    private function agendaError($meetingId, $items, $message)
+    {
+        if ($meetingId > 0) {
+            $_SESSION['smart_meeting_agenda_old'][$meetingId] = array_slice($items, 0, 12);
+        }
+        flash_message('error', $message);
+        redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
     }
 }

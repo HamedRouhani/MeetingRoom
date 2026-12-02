@@ -71,4 +71,41 @@ class Meeting
         $meeting['agenda'] = $agendaQuery->fetchAll();
         return $meeting;
     }
+
+    public function updateAgendaForUser($meetingId, $ownerId, $agenda)
+    {
+        $this->db->beginTransaction();
+        try {
+            $meetingQuery = $this->db->prepare('SELECT id FROM smart_meetings WHERE id = ? AND created_by = ? AND status = \'planned\' FOR UPDATE');
+            $meetingQuery->execute(array((int) $meetingId, (int) $ownerId));
+            if (!$meetingQuery->fetchColumn()) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $deleteQuery = $this->db->prepare('DELETE FROM smart_meeting_agenda_items WHERE meeting_id = ?');
+            $deleteQuery->execute(array((int) $meetingId));
+            $insertQuery = $this->db->prepare('INSERT INTO smart_meeting_agenda_items (meeting_id, sort_order, title, duration_minutes, created_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())');
+            foreach ($agenda as $index => $item) {
+                $insertQuery->execute(array((int) $meetingId, $index + 1, $item['title'], $item['duration_minutes']));
+            }
+
+            $this->db->prepare('UPDATE smart_meetings SET updated_at = UTC_TIMESTAMP() WHERE id = ? AND created_by = ?')
+                ->execute(array((int) $meetingId, (int) $ownerId));
+            $this->db->commit();
+            return true;
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    public function cancelForUser($meetingId, $ownerId)
+    {
+        $query = $this->db->prepare('UPDATE smart_meetings SET status = \'cancelled\', updated_at = UTC_TIMESTAMP() WHERE id = ? AND created_by = ? AND status = \'planned\'');
+        $query->execute(array((int) $meetingId, (int) $ownerId));
+        return $query->rowCount() === 1;
+    }
 }
