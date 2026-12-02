@@ -16,7 +16,9 @@ require_once __DIR__ . '/app/Services/EmailOtpService.php';
 require_once __DIR__ . '/app/Services/GoogleOAuthService.php';
 require_once __DIR__ . '/app/Controllers/HomeController.php';
 require_once __DIR__ . '/app/Controllers/ContactController.php';
+require_once __DIR__ . '/app/Controllers/ProductsController.php';
 require_once __DIR__ . '/app/Controllers/AuthController.php';
+require_once __DIR__ . '/app/Modules/SmartMeetings/Controllers/SmartMeetingsController.php';
 
 App\Core\Session::start();
 
@@ -28,6 +30,11 @@ $router->get('/', function () {
 $router->get('/contact', function () {
     (new App\Controllers\ContactController())->index();
 });
+$router->get('/products', function () {
+    (new App\Controllers\ProductsController())->index();
+});
+$registerSmartMeetingRoutes = require __DIR__ . '/app/Modules/SmartMeetings/routes.php';
+$registerSmartMeetingRoutes($router);
 $router->get('/login', function () {
     (new App\Controllers\AuthController())->login();
 });

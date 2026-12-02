@@ -31,11 +31,9 @@ if (!defined('APP_ENTRY')) {
         <span></span><span></span>
       </button>
       <nav class="primary-nav" id="primary-nav" aria-label="منوی اصلی">
-        <a href="/#approach">رویکرد ما</a>
-        <a href="/#services">حوزه‌های کاری</a>
-        <a href="/#platform">محیط نرم‌افزارها</a>
-        <a href="/#about">دربارهٔ ما</a>
-        <a href="/contact">تماس با ما</a>
+        <a href="/products"<?= !empty($activeNav) && $activeNav === 'products' ? ' aria-current="page"' : '' ?>>محصولات</a>
+        <a href="/#approach">رویکرد</a>
+        <a href="/contact">تماس</a>
         <a class="nav-cta" href="<?= !empty($_SESSION['user_id']) ? '/account' : '/login' ?>"><?php if (!empty($_SESSION['user_id'])): ?><?php $navIdentity = isset($_SESSION['user_identifier']) ? $_SESSION['user_identifier'] : (isset($_SESSION['user_mobile']) ? $_SESSION['user_mobile'] : ''); ?><b class="nav-user-mobile" dir="ltr" aria-label="شناسهٔ ورود: <?= e($navIdentity) ?>"><?= e($navIdentity) ?></b><?php else: ?>ورود کاربران<?php endif; ?> <span aria-hidden="true">←</span></a>
       </nav>
       <button class="theme-toggle" type="button" aria-label="فعال‌کردن حالت تاریک" title="تغییر حالت نمایش">
@@ -47,6 +45,6 @@ if (!defined('APP_ENTRY')) {
 
   <?php require $contentView; ?>
 
-  <footer class="site-footer"><div class="container footer-main"><a class="brand footer-brand" href="/" aria-label="AI Productivity Strategy، بازگشت به بالا"><img class="brand-mark" src="/assets/images/brand-mark.svg" alt="" width="42" height="42" aria-hidden="true"><span class="brand-name"><strong>AI</strong><span>PRODUCTIVITY</span><small>STRATEGY</small></span></a><p>هوش مصنوعی، بهره‌وری و استراتژی<br>برای آیندهٔ بهترِ کار.</p><nav aria-label="پیوندهای پاورقی"><a href="/#approach">رویکرد ما</a><a href="/#services">حوزه‌های کاری</a><a href="/#platform">نرم‌افزارها</a><a href="/contact">تماس با ما</a></nav><a class="back-top" href="/#top">بازگشت به بالا ↑</a></div><div class="container footer-bottom"><span>© <span id="current-year">2026</span> AI Productivity Strategy</span><span>ساخته‌شده برای کارِ هدفمندتر</span></div></footer>
+  <footer class="site-footer"><div class="container footer-main"><a class="brand footer-brand" href="/" aria-label="AI Productivity Strategy، بازگشت به بالا"><img class="brand-mark" src="/assets/images/brand-mark.svg" alt="" width="42" height="42" aria-hidden="true"><span class="brand-name"><strong>AI</strong><span>PRODUCTIVITY</span><small>STRATEGY</small></span></a><p>هوش مصنوعی، بهره‌وری و استراتژی<br>برای آیندهٔ بهترِ کار.</p><nav aria-label="پیوندهای پاورقی"><a href="/products">محصولات</a><a href="/#approach">رویکرد ما</a><a href="/#about">دربارهٔ ما</a><a href="/contact">تماس با ما</a></nav><a class="back-top" href="/#top">بازگشت به بالا ↑</a></div><div class="container footer-bottom"><span>© <span id="current-year">2026</span> AI Productivity Strategy</span><span>ساخته‌شده برای کارِ هدفمندتر</span></div></footer>
 </body>
 </html>

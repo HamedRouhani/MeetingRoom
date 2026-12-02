@@ -1,0 +1,36 @@
+<?php
+if (!defined('APP_ENTRY')) {
+    http_response_code(404);
+    exit;
+}
+?>
+<main id="main" class="smart-meetings-page">
+  <section class="smart-meeting-hero section-pad">
+    <div class="container smart-meeting-hero-grid">
+      <div class="smart-meeting-copy">
+        <a class="back-link" href="/products"><span aria-hidden="true">→</span> همهٔ محصولات</a>
+        <span class="product-status"><i aria-hidden="true"></i> در حال طراحی و اعتبارسنجی فنی</span>
+        <h1>جلسه‌یار هوشمند؛<br>از گفت‌وگو تا <span>اقدام.</span></h1>
+        <p class="product-lead">جلسه‌ای بهتر فقط جلسه‌ای نیست که خلاصه شود؛ هدفش روشن است، تصمیم‌هایش ثبت می‌شوند و اقدام‌هایش پیگیری‌پذیرند.</p>
+        <div class="hero-actions"><a class="button button-primary" href="/contact">درخواست اطلاع از عرضه <span aria-hidden="true">←</span></a><a class="text-link" href="#experience">دیدن تجربهٔ پیشنهادی <span aria-hidden="true">↓</span></a></div>
+      </div>
+      <div class="meeting-flow-art" aria-label="چرخهٔ جلسهٔ هدفمند"><div class="meeting-flow-ring"></div><div class="meeting-flow-center"><span>✳</span><b>جلسهٔ<br>هدفمند</b></div><div class="meeting-flow-node flow-node-one"><span>۱</span>آماده‌سازی</div><div class="meeting-flow-node flow-node-two"><span>۲</span>گفت‌وگو</div><div class="meeting-flow-node flow-node-three"><span>۳</span>اقدام</div></div>
+    </div>
+  </section>
+  <section class="meeting-experience section-pad" id="experience">
+    <div class="container">
+      <div class="section-heading"><div><div class="section-kicker"><span>تجربه‌ای در سه گام</span><span class="kicker-line"></span></div><h2>جلسه از قبل آماده،<br><span>نتیجه‌اش ماندگار.</span></h2></div><p>از گفت‌وگوی دونفره تا جلسهٔ گروهی، قالب جلسه با هدف و تعداد افراد هماهنگ می‌شود.</p></div>
+      <div class="meeting-stage-grid">
+        <article><span>پیش از جلسه</span><b>با هدفی روشن شروع کنید</b><p>هدف و نتیجهٔ مورد انتظار را مشخص کنید؛ دستور جلسه، تقسیم زمان و پرسش‌های پیشنهادی مسیر را واضح‌تر می‌کنند.</p></article>
+        <article><span>حین جلسه</span><b>گفت‌وگو را روی موضوع نگه دارید</b><p>میزبان می‌تواند زمان و موضوع‌ها را دنبال کند و برای مشارکت بهتر گروه، از پرسش یا دور گفت‌وگو کمک بگیرد.</p></article>
+        <article><span>پس از جلسه</span><b>تصمیم را به اقدام وصل کنید</b><p>تصمیم‌ها، مسئول هر کار، موعد و پرسش‌های باز در خروجی جلسه کنار هم قرار می‌گیرند تا پیگیری آسان شود.</p></article>
+      </div>
+    </div>
+  </section>
+  <section class="meeting-types section-pad">
+    <div class="container meeting-types-inner"><div><div class="section-kicker"><span>متناسب با جمع شما</span><span class="kicker-line"></span></div><h2>یک‌به‌یک، یک‌به‌چند<br>و چندبه‌چند</h2><p>تجربهٔ هر نوع جلسه با نقش‌ها و نیازهای همان جمع طراحی می‌شود؛ از گفت‌وگوی متمرکز تا رویداد و تصمیم‌گیری تیمی.</p></div><div class="meeting-type-list"><div><span>۰۱</span><b>یک‌به‌یک</b><small>تعهدهای روشن و گفت‌وگوی عمیق</small></div><div><span>۰۲</span><b>یک‌به‌چند</b><small>ارائه، پرسش‌وپاسخ و مشارکت</small></div><div><span>۰۳</span><b>چندبه‌چند</b><small>تصمیم مشترک و مسئولیت‌های مشخص</small></div></div></div>
+  </section>
+  <section class="meeting-readiness">
+    <div class="container meeting-readiness-inner"><span class="readiness-mark" aria-hidden="true">i</span><div><b>ساخت مسئولانه، با وضعیت شفاف</b><p>اتصال تماس تصویری و هرگونه پردازش محتوای جلسه پس از تأیید فنی دسترسی‌ها و کنترل‌های حریم خصوصی انجام می‌شود. تا آن زمان، ضبط یا خلاصه‌سازی خودکار وعده داده نمی‌شود.</p></div><a class="button button-outline" href="/contact">تماس با ما <span aria-hidden="true">←</span></a></div>
+  </section>
+</main>

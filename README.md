@@ -28,13 +28,18 @@ app/Core/Router.php               مسیریابی ساده
 app/Core/Controller.php           نمایش قالب‌ها
 app/Core/helpers.php              ابزارهای عمومی مانند escape خروجی
 app/Controllers/HomeController.php
+app/Controllers/ProductsController.php
 app/Views/layouts/main.php        قالب مشترک صفحه
 app/Views/pages/home.php          محتوای صفحهٔ اصلی
+app/Views/pages/products.php      کاتالوگ سرویس‌ها
+app/Modules/SmartMeetings/        ماژول نخست و مسیرهای مستقل جلسه‌یار
 assets/css/site.css               استایل و طراحی واکنش‌گرا
 assets/js/site.js                 منوی موبایل و حالت روز/شب
 ```
 
 برای افزودن صفحهٔ تازه، مسیر آن را در `index.php` ثبت کنید، کنترلر مربوط را در `app/Controllers` بسازید و نمای صفحه را در `app/Views/pages` قرار دهید. درخواست صفحات از `index.php` عبور می‌کند؛ فایل‌های CSS و JavaScript مستقیم از `assets` بارگذاری می‌شوند. برای نمایش مقادیر ورودی کاربر در نماها، از تابع `e()` استفاده کنید تا متن به‌صورت امن در HTML درج شود.
+
+از Rev 2 به بعد، سرویس‌های مستقل در `app/Modules/<ModuleName>` نگهداری می‌شوند و مسیرهای هر ماژول در فایل `routes.php` خودش ثبت می‌شوند. منطق مشترک HTTP می‌ماند در `app/Core`، ورود حساب در بخش مشترک باقی می‌ماند و هر ماژول مالک قواعد و داده‌های تخصصی خودش خواهد بود. نقشهٔ مرزها و مراحل جلسه‌یار در [docs/rev2-architecture.md](docs/rev2-architecture.md) آمده است. صفحهٔ `/products` فهرست سرویس‌هاست و `/products/smart-meetings` معرفی ماژول نخست.
 
 فونت Vazirmatn از Google Fonts بارگذاری می‌شود؛ برای نمایش فونت، مرورگر بازدیدکننده باید به این سرویس دسترسی داشته باشد. اگر لازم است سایت کاملاً مستقل از سرویس بیرونی باشد، فایل فونت وب Vazirmatn را در `assets/fonts` قرار دهید و نشانی آن را در CSS تنظیم کنید.
 
