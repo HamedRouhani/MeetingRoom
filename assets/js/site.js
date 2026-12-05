@@ -71,6 +71,53 @@
     });
   }
 
+  document.querySelectorAll('[data-meeting-workflow]').forEach(function (workflow) {
+    var panels = Array.prototype.slice.call(workflow.querySelectorAll('[data-workflow-panel]'));
+    var steps = Array.prototype.slice.call(workflow.querySelectorAll('[data-workflow-step]'));
+    var progress = workflow.querySelector('[data-workflow-progress]');
+    var progressLabel = workflow.querySelector('[data-workflow-progress-label]');
+    if (!panels.length || !steps.length) return;
+
+    var meetingId = workflow.getAttribute('data-meeting-id') || 'unknown';
+    var storageKey = 'meeting-yar-workflow-' + meetingId;
+    var current = Number(workflow.getAttribute('data-initial-step')) || 0;
+    try {
+      var savedStep = window.sessionStorage.getItem(storageKey);
+      if (savedStep !== null && Number.isInteger(Number(savedStep))) current = Number(savedStep);
+    } catch (error) { /* Keep the server-selected step when storage is unavailable. */ }
+
+    function showStep(index, moveFocus) {
+      current = Math.max(0, Math.min(index, panels.length - 1));
+      panels.forEach(function (panel, panelIndex) {
+        panel.hidden = panelIndex !== current;
+      });
+      steps.forEach(function (step, stepIndex) {
+        step.setAttribute('aria-current', stepIndex === current ? 'step' : 'false');
+      });
+      if (progress) progress.style.width = (((current + 1) / panels.length) * 100) + '%';
+      if (progressLabel) progressLabel.textContent = 'گام ' + new Intl.NumberFormat('fa-IR').format(current + 1) + ' از ' + new Intl.NumberFormat('fa-IR').format(panels.length);
+      try { window.sessionStorage.setItem(storageKey, String(current)); } catch (error) { /* The workflow still works without persistence. */ }
+      if (moveFocus) {
+        var heading = panels[current].querySelector('h2');
+        if (heading) {
+          heading.setAttribute('tabindex', '-1');
+          heading.focus({ preventScroll: true });
+        }
+        workflow.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    workflow.addEventListener('click', function (event) {
+      var stepButton = event.target.closest('[data-workflow-step]');
+      var nextButton = event.target.closest('[data-workflow-next]');
+      var previousButton = event.target.closest('[data-workflow-prev]');
+      if (stepButton) showStep(Number(stepButton.getAttribute('data-workflow-step')), true);
+      else if (nextButton) showStep(current + 1, true);
+      else if (previousButton) showStep(current - 1, true);
+    });
+    showStep(current, false);
+  });
+
   var meetingTypeInputs = document.querySelectorAll('.meeting-type-option input[name="meeting_type"]');
   meetingTypeInputs.forEach(function (input) {
     input.addEventListener('change', function () {
