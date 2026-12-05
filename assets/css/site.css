@@ -166,6 +166,15 @@
 .auth-panel-title{margin:0 0 5px;font-size:18px;line-height:1.7}
 .auth-panel-intro{margin:0 0 18px;color:var(--muted);font-size:14px;line-height:1.9}
 .auth-method-panel .otp-delivery-note{margin-top:19px}
+.otp-code-boxes{display:none}
+.otp-code-entry.is-enhanced .otp-code-single{display:none}
+.otp-code-entry.is-enhanced .otp-code-boxes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.otp-code-boxes input{width:100%;min-width:0;height:58px;padding:0;text-align:center;direction:ltr;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft);color:var(--ink);font:700 23px/1 'Vazirmatn',Tahoma,sans-serif;outline:none;transition:border-color .18s,box-shadow .18s,background .18s}
+.otp-code-boxes input:focus{border-color:var(--teal);background:var(--surface);box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 15%,transparent)}
+.otp-code-boxes input[aria-invalid="true"]{border-color:#cf6c63}
+.otp-code-error{margin:0;color:#a8443d;font-size:12px;line-height:1.8}
+[data-theme="dark"] .otp-code-error{color:#f3aaa2}
+@media(max-width:390px){.otp-code-entry.is-enhanced .otp-code-boxes{gap:7px}.otp-code-boxes input{height:53px;font-size:21px}}
 @media(max-width:390px){.auth-method-switch{gap:3px;padding:4px}.auth-method-tab,.auth-method-google{gap:5px;padding:6px 4px;font-size:14px}}
 
 /* Public smart-meetings workspace preview. */

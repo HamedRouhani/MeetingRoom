@@ -30,8 +30,18 @@ $activeMethod = isset($activeMethod) ? $activeMethod : 'mobile';
           <p class="auth-panel-intro">کد پنج‌رقمی ارسال‌شده به شمارهٔ شما را وارد کنید.</p>
           <form method="post" action="/otp/verify" class="auth-form">
             <?php csrf_field(); ?>
-            <label for="otp-code">کد پنج‌رقمی</label>
-            <input id="otp-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9۰-۹٠-٩]{5}" maxlength="5" placeholder="•••••" required>
+            <label id="otp-code-label" for="otp-code">کد پنج‌رقمی</label>
+            <div class="otp-code-entry" data-otp-entry>
+              <div class="otp-code-boxes" role="group" aria-labelledby="otp-code-label" dir="ltr">
+                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="5" aria-label="رقم اول کد" autocomplete="one-time-code" data-otp-digit disabled>
+                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="رقم دوم کد" data-otp-digit disabled>
+                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="رقم سوم کد" data-otp-digit disabled>
+                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="رقم چهارم کد" data-otp-digit disabled>
+                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="رقم پنجم کد" data-otp-digit disabled>
+              </div>
+              <input id="otp-code" class="otp-code-single" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9۰-۹٠-٩]{5}" maxlength="5" placeholder="•••••" required data-otp-combined>
+              <p class="otp-code-error" data-otp-error role="alert" hidden>هر پنج رقم کد را وارد کنید.</p>
+            </div>
             <p class="auth-mobile-hint">شمارهٔ ثبت‌شده: <b dir="ltr"><?= e($mobile) ?></b></p>
             <button class="button button-primary auth-submit" type="submit">بررسی کد <span aria-hidden="true">←</span></button>
           </form>
@@ -54,8 +64,18 @@ $activeMethod = isset($activeMethod) ? $activeMethod : 'mobile';
           <p class="auth-panel-intro">کد پنج‌رقمی ارسال‌شده به نشانی زیر را وارد کنید.</p>
           <form method="post" action="/email-otp/verify" class="auth-form">
             <?php csrf_field(); ?>
-            <label for="email-otp-code">کد پنج‌رقمی</label>
-            <input id="email-otp-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9۰-۹٠-٩]{5}" maxlength="5" placeholder="•••••" required>
+            <label id="email-otp-code-label" for="email-otp-code">کد پنج‌رقمی</label>
+            <div class="otp-code-entry" data-otp-entry>
+              <div class="otp-code-boxes" role="group" aria-labelledby="email-otp-code-label" dir="ltr">
+                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="5" aria-label="رقم اول کد" autocomplete="one-time-code" data-otp-digit disabled>
+                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="رقم دوم کد" data-otp-digit disabled>
+                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="رقم سوم کد" data-otp-digit disabled>
+                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="رقم چهارم کد" data-otp-digit disabled>
+                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="رقم پنجم کد" autocomplete="off" data-otp-digit disabled>
+              </div>
+              <input id="email-otp-code" class="otp-code-single" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9۰-۹٠-٩]{5}" maxlength="5" placeholder="•••••" required data-otp-combined>
+              <p class="otp-code-error" data-otp-error role="alert" hidden>هر پنج رقم کد را وارد کنید.</p>
+            </div>
             <p class="auth-mobile-hint">ایمیل ثبت‌شده: <b dir="ltr"><?= e($email) ?></b></p>
             <button class="button button-primary auth-submit" type="submit">تأیید و ورود <span aria-hidden="true">←</span></button>
           </form>

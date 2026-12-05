@@ -71,6 +71,99 @@
     });
   }
 
+  document.querySelectorAll('[data-otp-entry]').forEach(function (entry) {
+    var boxes = Array.prototype.slice.call(entry.querySelectorAll('[data-otp-digit]'));
+    var combined = entry.querySelector('[data-otp-combined]');
+    var error = entry.querySelector('[data-otp-error]');
+    var form = entry.closest('form');
+    var attempted = false;
+    var verificationStarted = false;
+    if (boxes.length !== 5 || !combined || !form) return;
+
+    entry.classList.add('is-enhanced');
+    combined.type = 'hidden';
+    combined.removeAttribute('required');
+    boxes.forEach(function (box) {
+      box.disabled = false;
+      box.required = true;
+    });
+
+    function normalizeDigits(value) {
+      return String(value).replace(/[۰-۹٠-٩]/g, function (digit) {
+        var code = digit.charCodeAt(0);
+        return String(code - (code >= 1776 ? 1776 : 1632));
+      }).replace(/[^0-9]/g, '');
+    }
+
+    function syncValue() {
+      combined.value = boxes.map(function (box) { return normalizeDigits(box.value).slice(-1); }).join('');
+      var valid = combined.value.length === 5;
+      if (attempted) boxes.forEach(function (box) { box.setAttribute('aria-invalid', box.value ? 'false' : 'true'); });
+      if (error && valid) error.hidden = true;
+      return valid;
+    }
+
+    function submitWhenComplete() {
+      if (!syncValue() || verificationStarted) return;
+      verificationStarted = true;
+      if (typeof form.requestSubmit === 'function') form.requestSubmit();
+      else form.submit();
+    }
+
+    boxes.forEach(function (box, index) {
+      box.addEventListener('input', function () {
+        var typed = normalizeDigits(box.value);
+        if (typed.length > 1) {
+          typed.slice(0, boxes.length - index).split('').forEach(function (digit, offset) {
+            boxes[index + offset].value = digit;
+          });
+        } else {
+          box.value = typed;
+          if (typed && index < boxes.length - 1) boxes[index + 1].focus();
+        }
+        submitWhenComplete();
+      });
+
+      box.addEventListener('paste', function (event) {
+        var clipboard = event.clipboardData || window.clipboardData;
+        var pasted = clipboard ? normalizeDigits(clipboard.getData('text')) : '';
+        if (!pasted) return;
+        event.preventDefault();
+        pasted.slice(0, boxes.length - index).split('').forEach(function (digit, offset) {
+          boxes[index + offset].value = digit;
+        });
+        submitWhenComplete();
+        boxes[Math.min(index + pasted.length, boxes.length - 1)].focus();
+      });
+
+      box.addEventListener('keydown', function (event) {
+        if (event.key === 'Backspace' && !box.value && index > 0) {
+          boxes[index - 1].value = '';
+          syncValue();
+          boxes[index - 1].focus();
+        } else if (event.key === 'ArrowLeft' && index > 0) {
+          event.preventDefault();
+          boxes[index - 1].focus();
+        } else if (event.key === 'ArrowRight' && index < boxes.length - 1) {
+          event.preventDefault();
+          boxes[index + 1].focus();
+        }
+      });
+    });
+
+    form.addEventListener('submit', function (event) {
+      attempted = true;
+      if (syncValue()) {
+        verificationStarted = true;
+        return;
+      }
+      event.preventDefault();
+      if (error) error.hidden = false;
+      var firstEmpty = boxes.find(function (box) { return !box.value; });
+      (firstEmpty || boxes[0]).focus();
+    });
+  });
+
   document.querySelectorAll('[data-meeting-workflow]').forEach(function (workflow) {
     var panels = Array.prototype.slice.call(workflow.querySelectorAll('[data-workflow-panel]'));
     var steps = Array.prototype.slice.call(workflow.querySelectorAll('[data-workflow-step]'));
