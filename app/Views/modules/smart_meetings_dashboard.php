@@ -4,14 +4,14 @@ $statusLabels = array('planned' => 'برنامه‌ریزی‌شده', 'live' =>
 ?>
 <main id="main" class="meetings-dashboard-page">
   <section class="container meetings-dashboard-shell">
-    <div class="meetings-dashboard-heading"><div><span class="section-kicker"><span>فضای جلسه‌یار</span><span class="kicker-line"></span></span><h1>جلسات من</h1><p>برنامه‌ها و دستور جلسه‌های آماده‌شده را از اینجا دنبال کنید.</p></div><a class="button button-primary" href="/smart-meetings/create">ساخت جلسه <span aria-hidden="true">＋</span></a></div>
-    <div class="meetings-dashboard-tabs"><span class="is-active">همهٔ جلسه‌ها</span><a href="/products/smart-meetings">آشنایی با جلسه‌یار</a></div>
+    <div class="meetings-dashboard-heading"><div><span class="section-kicker"><span>فضای جلسه‌یار</span><span class="kicker-line"></span></span><h1>جلسات من</h1><p>جلسه‌ها را اینجا ببینید؛ برای هر جلسه، جزئیات، دستور جلسه و دعوت مهمان در دسترس است.</p></div><a class="button button-primary" href="/smart-meetings/create">ساخت جلسه <span aria-hidden="true">＋</span></a></div>
+    <div class="meetings-dashboard-tabs"><span class="is-active">همهٔ جلسه‌ها</span><a href="/products/smart-meetings?view=info">آشنایی با جلسه‌یار</a></div>
     <?php if (empty($meetings)): ?>
       <section class="meetings-empty-card"><div class="meetings-empty-mark" aria-hidden="true">✳</div><span class="workspace-overline">اولین گام</span><h2>هنوز جلسه‌ای برنامه‌ریزی نشده</h2><p>با انتخاب نوع جلسه و نوشتن هدف، یک برنامهٔ پیشنهادی برای شروع آماده کنید.</p><a class="button button-primary" href="/smart-meetings/create">برنامه‌ریزی اولین جلسه <span aria-hidden="true">←</span></a></section>
     <?php else: ?>
       <div class="meetings-list">
         <?php foreach ($meetings as $meeting): ?>
-          <a class="meeting-list-card" href="/smart-meetings/meeting?id=<?= (int) $meeting['id'] ?>">
+          <a class="meeting-list-card" href="/smart-meetings/meeting?id=<?= (int) $meeting['id'] ?>" aria-label="جزئیات، دستور جلسه و پیوند دعوت: <?= e($meeting['title']) ?>">
             <span class="meeting-list-icon" aria-hidden="true">◷</span>
             <span class="meeting-list-main"><b><?= e($meeting['title']) ?></b><small><?= e($meeting['type_label']) ?> <i>·</i> <?= (int) $meeting['duration_minutes'] ?> دقیقه</small></span>
             <time class="meeting-list-date" datetime="<?= e($meeting['starts_at_iso']) ?>" data-jalali-datetime><?= e($meeting['starts_at_local']) ?><small>ساعت تهران</small></time>

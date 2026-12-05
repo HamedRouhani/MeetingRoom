@@ -12,7 +12,7 @@ if (!defined('APP_ENTRY')) {
         <span class="product-status"><i aria-hidden="true"></i> در حال طراحی و اعتبارسنجی فنی</span>
         <h1>جلسه‌یار هوشمند؛<br>از گفت‌وگو تا <span>اقدام.</span></h1>
         <p class="product-lead">جلسه‌ای بهتر فقط جلسه‌ای نیست که خلاصه شود؛ هدفش روشن است، تصمیم‌هایش ثبت می‌شوند و اقدام‌هایش پیگیری‌پذیرند.</p>
-        <div class="hero-actions"><a class="button button-primary" href="/smart-meetings/start/create">ساخت جلسه <span aria-hidden="true">←</span></a><a class="button button-outline" href="/smart-meetings/start/join">پیوستن به جلسه</a></div>
+        <div class="hero-actions"><?php if (!empty($_SESSION['user_id'])): ?><a class="button button-outline" href="/smart-meetings">جلسات من</a><?php endif; ?><a class="button button-primary" href="/smart-meetings/start/create">ساخت جلسه <span aria-hidden="true">←</span></a><a class="button button-outline" href="/smart-meetings/start/join">پیوستن به جلسه</a></div>
         <p class="meeting-auth-hint"><span aria-hidden="true">◉</span> برای آشنایی با محیط ورود لازم نیست؛ ساخت جلسه ورود می‌خواهد و مهمان با پیوند دعوت وارد پیش‌ورود می‌شود.</p>
       </div>
       <div class="meeting-flow-art" aria-label="چرخهٔ جلسهٔ هدفمند"><div class="meeting-flow-ring"></div><div class="meeting-flow-center"><span>✳</span><b>جلسهٔ<br>هدفمند</b></div><div class="meeting-flow-node flow-node-one"><span>۱</span>آماده‌سازی</div><div class="meeting-flow-node flow-node-two"><span>۲</span>گفت‌وگو</div><div class="meeting-flow-node flow-node-three"><span>۳</span>اقدام</div></div>

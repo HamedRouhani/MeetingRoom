@@ -121,7 +121,22 @@ class SmartMeetingsController extends Controller
         try {
             $agenda = $preparation->buildAgenda($data['meeting_type'], $data['duration_minutes']);
             $meetingId = (new Meeting(Database::connection()))->create($_SESSION['user_id'], $data, $agenda);
-            flash_message('success', 'برنامهٔ جلسه ساخته شد و دستور جلسهٔ پیشنهادی آماده است.');
+            $inviteReady = false;
+            try {
+                $inviteToken = (new Meeting(Database::connection()))->issueInviteForUser($meetingId, $_SESSION['user_id']);
+                if ($inviteToken) {
+                    if (!isset($_SESSION['smart_meeting_invite_plain']) || !is_array($_SESSION['smart_meeting_invite_plain'])) {
+                        $_SESSION['smart_meeting_invite_plain'] = array();
+                    }
+                    $_SESSION['smart_meeting_invite_plain'][$meetingId] = $inviteToken;
+                    $inviteReady = true;
+                }
+            } catch (Throwable $inviteException) {
+                error_log('[SmartMeetings] automatic invite creation failed (' . get_class($inviteException) . ').');
+            }
+            flash_message('success', $inviteReady
+                ? 'جلسه ساخته شد؛ دستور جلسه و پیوند دعوت آماده‌اند.'
+                : 'جلسه ساخته شد و دستور جلسه آماده است. در صفحهٔ جلسه می‌توانید پیوند دعوت را بسازید.');
             redirect_to('/smart-meetings/meeting?id=' . $meetingId);
         } catch (Throwable $exception) {
             error_log('[SmartMeetings] meeting creation failed (' . get_class($exception) . ').');
@@ -153,18 +168,33 @@ class SmartMeetingsController extends Controller
         $meetingDate = new DateTimeImmutable($meeting['starts_at'], new DateTimeZone('UTC'));
         $meeting['starts_at_local'] = $meetingDate->setTimezone(new DateTimeZone('Asia/Tehran'))->format('Y-m-d H:i');
         $meeting['starts_at_iso'] = $meetingDate->format('Y-m-d\TH:i:s\Z');
+        $meetingEnd = $meetingDate->modify('+' . (int) $meeting['duration_minutes'] . ' minutes');
+        $canIssueInvite = $meeting['status'] === 'planned' && $meetingEnd > new DateTimeImmutable('now', new DateTimeZone('UTC'));
         if (isset($_SESSION['smart_meeting_agenda_old'][$meetingId])) {
             $meeting['agenda'] = $_SESSION['smart_meeting_agenda_old'][$meetingId];
             unset($_SESSION['smart_meeting_agenda_old'][$meetingId]);
         }
         $inviteToken = isset($_SESSION['smart_meeting_invite_plain'][$meetingId]) ? $_SESSION['smart_meeting_invite_plain'][$meetingId] : null;
-        $inviteUrl = $inviteToken ? rtrim((string) Env::get('APP_URL', ''), '/') . '/smart-meetings/invite?token=' . rawurlencode($inviteToken) : null;
+        $inviteUrl = null;
+        if ($inviteToken) {
+            try {
+                $currentInvite = (new Meeting(Database::connection()))->findInvite($inviteToken);
+                if ($currentInvite && (int) $currentInvite['id'] === $meetingId) {
+                    $inviteUrl = rtrim((string) Env::get('APP_URL', ''), '/') . '/smart-meetings/invite?token=' . rawurlencode($inviteToken);
+                } else {
+                    unset($_SESSION['smart_meeting_invite_plain'][$meetingId]);
+                }
+            } catch (Throwable $exception) {
+                error_log('[SmartMeetings] current invite check failed (' . get_class($exception) . ').');
+            }
+        }
 
         $this->render('modules/smart_meeting_detail', array(
             'pageTitle' => $meeting['title'] . ' | جلسه‌یار هوشمند',
             'pageDescription' => 'برنامه و دستور جلسهٔ پیشنهادی.',
             'meeting' => $meeting,
             'inviteUrl' => $inviteUrl,
+            'canIssueInvite' => $canIssueInvite,
             'flash' => pull_flash_message(),
             'activeNav' => 'products',
         ));
@@ -339,6 +369,11 @@ class SmartMeetingsController extends Controller
 
     public function overview()
     {
+        if (!empty($_SESSION['user_id']) && (!isset($_GET['view']) || $_GET['view'] !== 'info')) {
+            $this->dashboard();
+            return;
+        }
+
         $this->render('modules/smart_meetings', array(
             'pageTitle' => 'جلسه‌یار هوشمند | AI Productivity Strategy',
             'pageDescription' => 'از آماده‌سازی جلسه تا ثبت تصمیم‌ها و پیگیری اقدام‌ها؛ جلسه‌یار هوشمند در مسیر توسعه است.',

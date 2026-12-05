@@ -7,7 +7,7 @@ $selectedStart = isset($oldInput['starts_at']) ? $oldInput['starts_at'] : $defau
 ?>
 <main id="main" class="meeting-create-page">
   <section class="container meeting-create-shell">
-    <a class="back-link" href="/smart-meetings"><span aria-hidden="true">→</span> جلسات من</a>
+    <a class="back-link" href="/smart-meetings"><span aria-hidden="true">→</span> بازگشت به جلسات من</a>
     <div class="meeting-create-heading">
       <div><span class="section-kicker"><span>جلسه‌یار هوشمند</span><span class="kicker-line"></span><span>گام ۱ از ۲</span></span><h1>جلسه را با هدفی روشن شروع کنید</h1><p>اطلاعات پایه را ثبت کنید؛ یک دستور جلسهٔ قابل ویرایش بر اساس نوع و زمان جلسه آماده می‌کنیم.</p></div>
       <div class="create-step-indicator"><span class="is-current">۱</span><i></i><span>۲</span><small>مشخصات</small><small>دستور جلسه</small></div>
@@ -54,8 +54,8 @@ $selectedStart = isset($oldInput['starts_at']) ? $oldInput['starts_at'] : $defau
           <label class="meeting-field" for="meeting-duration"><b>مدت جلسه</b><select id="meeting-duration" name="duration_minutes" required><?php foreach (array(15, 30, 45, 60, 90, 120) as $minutes): ?><option value="<?= $minutes ?>" <?= (string) $minutes === (string) $selectedDuration ? 'selected' : '' ?>><?= $minutes ?> دقیقه</option><?php endforeach; ?></select><small>زمان‌ها در دستور جلسه تقسیم می‌شوند.</small></label>
         </div>
       </section>
-      <aside class="meeting-create-note"><span aria-hidden="true">i</span><p>در این مرحله برنامه و دستور جلسه ثبت می‌شوند. لینک تماس، دعوت شرکت‌کنندگان و ورود به جلسه پس از نهایی‌شدن اتصال سرویس ویدئو فعال خواهند شد.</p></aside>
-      <div class="meeting-form-actions"><a class="text-link" href="/products/smart-meetings">بازگشت</a><button class="button button-primary" type="submit">ساخت برنامهٔ جلسه <span aria-hidden="true">←</span></button></div>
+      <aside class="meeting-create-note"><span aria-hidden="true">i</span><p>پس از ثبت، برنامه و پیوند امن دعوت آماده می‌شود. مهمان می‌تواند بدون ساخت حساب وارد پیش‌ورود شود؛ تماس تصویری پس از اتصال سرویس ویدئو فعال خواهد شد.</p></aside>
+      <div class="meeting-form-actions"><a class="text-link" href="/smart-meetings">جلسات من</a><button class="button button-primary" type="submit">ساخت جلسه <span aria-hidden="true">←</span></button></div>
     </form>
   </section>
 </main>
