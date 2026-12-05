@@ -127,6 +127,27 @@
     refreshAgendaEditor();
   });
 
+  document.querySelectorAll('[data-repeatable-list]').forEach(function (list) {
+    var rows = list.querySelector('[data-repeatable-rows]');
+    var template = list.querySelector('[data-repeatable-template]');
+    list.addEventListener('click', function (event) {
+      var remove = event.target.closest('[data-row-remove]');
+      var add = event.target.closest('[data-row-add]');
+      if (remove && rows.querySelectorAll('[data-repeatable-row]').length > 1) {
+        remove.closest('[data-repeatable-row]').remove();
+      } else if (add && rows.querySelectorAll('[data-repeatable-row]').length < 20) {
+        var row = template.content.firstElementChild.cloneNode(true);
+        rows.appendChild(row);
+        var firstField = row.querySelector('input');
+        if (firstField) firstField.focus();
+      }
+      var count = rows.querySelectorAll('[data-repeatable-row]').length;
+      list.querySelectorAll('[data-row-remove]').forEach(function (button) { button.disabled = count <= 1; });
+      var addButton = list.querySelector('[data-row-add]');
+      if (addButton) addButton.disabled = count >= 20;
+    });
+  });
+
   document.querySelectorAll('[data-confirm-cancel]').forEach(function (form) {
     form.addEventListener('submit', function (event) {
       if (!window.confirm('جلسه لغو شود؟ پس از لغو، دستور جلسه قابل ویرایش نخواهد بود.')) event.preventDefault();
@@ -135,21 +156,20 @@
 
   document.querySelectorAll('[data-copy-link]').forEach(function (button) {
     button.addEventListener('click', function () {
-      var input = button.closest('.meeting-invite-link-row').querySelector('[data-copy-source]');
-      var value = input.value;
+      var input = button.closest('.meeting-invite-link-row') && button.closest('.meeting-invite-link-row').querySelector('[data-copy-source]');
+      var value = button.getAttribute('data-copy-value') || (input ? input.value : '');
       function copied() {
+        var originalText = button.textContent;
         button.textContent = 'پیوند کپی شد';
-        window.setTimeout(function () { button.textContent = 'کپی پیوند'; }, 1800);
+        window.setTimeout(function () { button.textContent = originalText; }, 1800);
       }
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(value).then(copied).catch(function () {
-          input.focus(); input.select();
-          if (document.execCommand('copy')) copied();
-        });
-      } else {
+      function legacyCopy() {
+        if (!input) return;
         input.focus(); input.select();
         if (document.execCommand('copy')) copied();
       }
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(value).then(copied).catch(legacyCopy);
+      else legacyCopy();
     });
   });
 

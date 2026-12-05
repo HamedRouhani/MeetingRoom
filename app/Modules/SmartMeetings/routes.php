@@ -17,6 +17,15 @@ return function ($router) {
     $router->post('/smart-meetings/agenda', function () {
         (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->updateAgenda();
     });
+    $router->post('/smart-meetings/meet-link', function () {
+        (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->saveGoogleMeetUrl();
+    });
+    $router->post('/smart-meetings/outcome', function () {
+        (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->saveOutcome();
+    });
+    $router->post('/smart-meetings/action/status', function () {
+        (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->updateActionStatus();
+    });
     $router->post('/smart-meetings/cancel', function () {
         (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->cancel();
     });

@@ -24,6 +24,11 @@ class SmartMeetingsController extends Controller
         }
 
         $meetings = (new Meeting(Database::connection()))->allForUser($_SESSION['user_id']);
+        try {
+            $openActions = (new Meeting(Database::connection()))->openActionsForUser($_SESSION['user_id']);
+        } catch (Throwable $exception) {
+            $openActions = array();
+        }
         $preparation = new MeetingPreparationService();
         $localTimezone = new DateTimeZone('Asia/Tehran');
         $utcTimezone = new DateTimeZone('UTC');
@@ -39,6 +44,7 @@ class SmartMeetingsController extends Controller
             'pageTitle' => 'جلسات من | جلسه‌یار هوشمند',
             'pageDescription' => 'برنامه‌ریزی و پیگیری جلسه‌های شما در جلسه‌یار هوشمند.',
             'meetings' => $meetings,
+            'openActions' => $openActions,
             'activeNav' => 'products',
         ));
     }
@@ -161,7 +167,14 @@ class SmartMeetingsController extends Controller
         try {
             $meeting['guests'] = (new Meeting(Database::connection()))->guestsForUser($meetingId, $_SESSION['user_id']);
         } catch (Throwable $exception) {
+            error_log('[SmartMeetings] guest list lookup failed (' . get_class($exception) . ').');
             $meeting['guests'] = array();
+        }
+        try {
+            $meeting['outcome'] = (new Meeting(Database::connection()))->outcomeForUser($meetingId, $_SESSION['user_id']);
+        } catch (Throwable $exception) {
+            error_log('[SmartMeetings] outcome lookup failed (' . get_class($exception) . ').');
+            $meeting['outcome'] = array('summary' => '', 'decisions' => array(), 'actions' => array());
         }
 
         $meeting['type_label'] = (new MeetingPreparationService())->typeLabel($meeting['meeting_type']);
@@ -262,6 +275,120 @@ class SmartMeetingsController extends Controller
             flash_message('error', 'ذخیرهٔ دستور جلسه انجام نشد. دوباره تلاش کنید.');
         }
         redirect_to('/smart-meetings/meeting?id=' . $meetingId);
+    }
+
+    public function saveGoogleMeetUrl()
+    {
+        $this->requireUser('/smart-meetings');
+        if (!csrf_is_valid(isset($_POST['_csrf']) ? $_POST['_csrf'] : null)) {
+            http_response_code(419);
+            $this->render('pages/error', array('message' => 'نشست شما معتبر نیست. صفحه را تازه کنید و دوباره تلاش کنید.'));
+            return;
+        }
+        $meetingId = isset($_POST['meeting_id']) && ctype_digit((string) $_POST['meeting_id']) ? (int) $_POST['meeting_id'] : 0;
+        $url = trim(isset($_POST['google_meet_url']) && is_scalar($_POST['google_meet_url']) ? (string) $_POST['google_meet_url'] : '');
+        if ($url !== '' && !$this->isGoogleMeetUrl($url)) {
+            flash_message('error', 'پیوند معتبر Google Meet را وارد کنید.');
+            redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
+        }
+        try {
+            $saved = (new Meeting(Database::connection()))->saveGoogleMeetUrlForUser($meetingId, $_SESSION['user_id'], $url === '' ? null : $url);
+            flash_message($saved ? 'success' : 'error', $saved ? ($url === '' ? 'پیوند Google Meet از جلسه برداشته شد.' : 'پیوند Google Meet ذخیره شد؛ مهمانان تأییدشده آن را می‌بینند.') : 'جلسه پیدا نشد یا لغو شده است.');
+        } catch (Throwable $exception) {
+            error_log('[SmartMeetings] Google Meet link save failed (' . get_class($exception) . ').');
+            flash_message('error', 'ذخیرهٔ پیوند انجام نشد. migration محلی Rev 3.0 را روی دیتابیس اجرا کنید.');
+        }
+        redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
+    }
+
+    public function saveOutcome()
+    {
+        $this->requireUser('/smart-meetings');
+        if (!csrf_is_valid(isset($_POST['_csrf']) ? $_POST['_csrf'] : null)) {
+            http_response_code(419);
+            $this->render('pages/error', array('message' => 'نشست شما معتبر نیست. صفحه را تازه کنید و دوباره تلاش کنید.'));
+            return;
+        }
+        $meetingId = isset($_POST['meeting_id']) && ctype_digit((string) $_POST['meeting_id']) ? (int) $_POST['meeting_id'] : 0;
+        $summary = trim(isset($_POST['summary']) && is_scalar($_POST['summary']) ? (string) $_POST['summary'] : '');
+        $decisionsInput = isset($_POST['decision']) && is_array($_POST['decision']) ? array_values($_POST['decision']) : array();
+        $titles = isset($_POST['action_title']) && is_array($_POST['action_title']) ? array_values($_POST['action_title']) : array();
+        $owners = isset($_POST['action_owner']) && is_array($_POST['action_owner']) ? array_values($_POST['action_owner']) : array();
+        $decisions = array();
+        $actions = array();
+        $summaryLength = preg_match_all('/./us', $summary, $characters);
+        if ($summaryLength === false || $summaryLength > 5000 || count($decisionsInput) > 20 || count($titles) > 20 || count($titles) !== count($owners)) {
+            flash_message('error', 'متن جمع‌بندی یا تعداد تصمیم‌ها و اقدام‌ها از حد مجاز بیشتر است.');
+            redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
+        }
+        foreach ($decisionsInput as $decision) {
+            $decision = trim(is_scalar($decision) ? (string) $decision : '');
+            $length = preg_match_all('/./us', $decision, $characters);
+            if ($decision === '') continue;
+            if ($length === false || $length > 500) {
+                flash_message('error', 'هر تصمیم باید حداکثر ۵۰۰ نویسه باشد.');
+                redirect_to('/smart-meetings/meeting?id=' . $meetingId);
+            }
+            $decisions[] = $decision;
+        }
+        foreach ($titles as $index => $title) {
+            $title = trim(is_scalar($title) ? (string) $title : '');
+            $owner = trim(is_scalar($owners[$index]) ? (string) $owners[$index] : '');
+            if ($title === '' && $owner === '') continue;
+            $titleLength = preg_match_all('/./us', $title, $characters);
+            $ownerLength = preg_match_all('/./us', $owner, $characters);
+            if ($titleLength === false || $titleLength < 2 || $titleLength > 255 || $ownerLength === false || $ownerLength < 2 || $ownerLength > 80) {
+                flash_message('error', 'برای هر اقدام، عنوان ۲ تا ۲۵۵ نویسه و نام مسئول ۲ تا ۸۰ نویسه وارد کنید.');
+                redirect_to('/smart-meetings/meeting?id=' . $meetingId);
+            }
+            $actions[] = array('title' => $title, 'owner_name' => $owner);
+        }
+        if ($summary === '' && !$decisions && !$actions) {
+            flash_message('error', 'برای ذخیره، دست‌کم یک جمع‌بندی، تصمیم یا اقدام وارد کنید.');
+            redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
+        }
+        try {
+            $saved = (new Meeting(Database::connection()))->addOutcomeItemsForUser($meetingId, $_SESSION['user_id'], $summary, $decisions, $actions);
+            flash_message($saved ? 'success' : 'error', $saved ? 'خروجی جلسه ذخیره شد؛ موارد مشابه دوباره ثبت نمی‌شوند.' : 'جلسه پیدا نشد یا لغو شده است.');
+        } catch (Throwable $exception) {
+            error_log('[SmartMeetings] outcome save failed (' . get_class($exception) . ').');
+            flash_message('error', 'ذخیرهٔ خروجی انجام نشد. migration محلی Rev 3.0 را روی دیتابیس اجرا کنید.');
+        }
+        redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
+    }
+
+    public function updateActionStatus()
+    {
+        $this->requireUser('/smart-meetings');
+        if (!csrf_is_valid(isset($_POST['_csrf']) ? $_POST['_csrf'] : null)) {
+            http_response_code(419);
+            $this->render('pages/error', array('message' => 'نشست شما معتبر نیست. صفحه را تازه کنید و دوباره تلاش کنید.'));
+            return;
+        }
+        $actionId = isset($_POST['action_id']) && ctype_digit((string) $_POST['action_id']) ? (int) $_POST['action_id'] : 0;
+        $meetingId = isset($_POST['meeting_id']) && ctype_digit((string) $_POST['meeting_id']) ? (int) $_POST['meeting_id'] : 0;
+        if (!isset($_POST['status']) || !in_array($_POST['status'], array('done', 'open'), true)) {
+            flash_message('error', 'وضعیت اقدام معتبر نیست.');
+            redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
+        }
+        $status = $_POST['status'];
+        try {
+            $updated = (new Meeting(Database::connection()))->setActionStatusForUser($actionId, $_SESSION['user_id'], $status);
+            flash_message($updated ? 'success' : 'error', $updated ? 'وضعیت اقدام به‌روز شد.' : 'این اقدام پیدا نشد یا دسترسی ندارید.');
+        } catch (Throwable $exception) {
+            error_log('[SmartMeetings] action status update failed (' . get_class($exception) . ').');
+            flash_message('error', 'به‌روزرسانی وضعیت اقدام انجام نشد.');
+        }
+        redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
+    }
+
+    private function isGoogleMeetUrl($url)
+    {
+        if (strlen($url) > 512) return false;
+        $parts = parse_url($url);
+        if (!is_array($parts) || !isset($parts['scheme'], $parts['host'], $parts['path']) || strtolower($parts['scheme']) !== 'https' || strtolower($parts['host']) !== 'meet.google.com') return false;
+        if (isset($parts['user']) || isset($parts['pass']) || isset($parts['port'])) return false;
+        return preg_match('#^/(?:[A-Za-z0-9]{3}-[A-Za-z0-9]{4}-[A-Za-z0-9]{3}|lookup/[A-Za-z0-9_-]{5,128})$#', $parts['path']) === 1;
     }
 
     public function cancel()

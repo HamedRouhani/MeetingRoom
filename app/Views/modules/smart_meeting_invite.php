@@ -1,6 +1,6 @@
 <?php
 if (!defined('APP_ENTRY')) { http_response_code(404); exit; }
-$isGuestRegistered = !empty($guest) && (int) $guest['invite_id'] === (int) $meeting['invite_id'];
+$isGuestRegistered = !empty($meeting) && !empty($guest) && (int) $guest['invite_id'] === (int) $meeting['invite_id'];
 ?>
 <main id="main" class="meeting-invite-page">
   <section class="container meeting-invite-shell">
@@ -15,7 +15,8 @@ $isGuestRegistered = !empty($guest) && (int) $guest['invite_id'] === (int) $meet
         <div class="meeting-invite-meta"><span><?= e((new \App\Modules\SmartMeetings\Services\MeetingPreparationService())->typeLabel($meeting['meeting_type'])) ?></span><span><?= (int) $meeting['duration_minutes'] ?> دقیقه</span><span>زمان تهران: <?= e((new DateTimeImmutable($meeting['starts_at'], new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('Asia/Tehran'))->format('Y-m-d H:i')) ?></span></div>
         <?php if (!empty($flash)): ?><div class="auth-alert auth-alert-<?= e($flash['type']) ?>" role="status"><?= e($flash['message']) ?></div><?php endif; ?>
         <?php if ($isGuestRegistered): ?>
-          <div class="meeting-guest-waiting"><span aria-hidden="true">✓</span><div><b>آماده‌سازی ورود انجام شد، <?= e($guest['display_name']) ?></b><p>ثبت نام نمایشی و تأیید اطلاعیه انجام شد. اتاق تماس تصویری هنوز به ارائه‌دهنده متصل نیست؛ میزبان پس از فعال‌شدن اتاق می‌تواند از همین دعوت‌نامه شما را راهنمایی کند.</p></div></div>
+          <div class="meeting-guest-waiting"><span aria-hidden="true">✓</span><div><b>آماده‌سازی ورود انجام شد، <?= e($guest['display_name']) ?></b><p>ثبت نام نمایشی و تأیید اطلاعیه انجام شد. برای ورود به تماس تصویری از دکمهٔ زیر استفاده کنید.</p></div></div>
+          <?php if (!empty($meeting['google_meet_url'])): ?><a class="button button-primary meeting-guest-join" href="<?= e($meeting['google_meet_url']) ?>" target="_blank" rel="noopener noreferrer">پیوستن به Google Meet <span aria-hidden="true">↗</span></a><?php else: ?><div class="meeting-guest-waiting"><span aria-hidden="true">◷</span><div><b>لینک تماس هنوز آماده نیست</b><p>میزبان پس از افزودن پیوند Google Meet، همین صفحه را در اختیار شما می‌گذارد.</p></div></div><?php endif; ?>
         <?php else: ?>
           <form method="post" action="/smart-meetings/invite?token=<?= e(rawurlencode($token)) ?>" class="meeting-guest-form">
             <?php csrf_field(); ?>
@@ -25,7 +26,7 @@ $isGuestRegistered = !empty($guest) && (int) $guest['invite_id'] === (int) $meet
             <button class="button button-primary" type="submit">ادامه و ثبت ورود <span aria-hidden="true">←</span></button>
           </form>
         <?php endif; ?>
-        <aside class="meeting-provider-note"><span aria-hidden="true">i</span><div><b>اتاق تصویری هنوز فعال نشده است</b><p>می‌توانید دعوت را آماده کنید؛ برای حضور در تماس زنده، ارائه‌دهندهٔ ویدئو باید به سامانه متصل شود.</p></div></aside>
+        <aside class="meeting-provider-note"><span aria-hidden="true">i</span><div><b>تماس از طریق Google Meet</b><p>با پیوند دعوت فقط اطلاعات ورود به جلسه ثبت می‌شود. ضبط، رونویسی و پردازش هوش مصنوعی محتوای تماس در این نسخه فعال نیست.</p></div></aside>
       </div>
     <?php endif; ?>
   </section>
