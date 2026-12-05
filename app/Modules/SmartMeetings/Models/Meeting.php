@@ -109,6 +109,20 @@ class Meeting
         return $query->rowCount() === 1;
     }
 
+    public function startForUser($meetingId, $ownerId)
+    {
+        $query = $this->db->prepare('UPDATE smart_meetings SET status = \'live\', updated_at = UTC_TIMESTAMP() WHERE id = ? AND created_by = ? AND status = \'planned\' AND google_meet_url IS NOT NULL');
+        $query->execute(array((int) $meetingId, (int) $ownerId));
+        return $query->rowCount() === 1;
+    }
+
+    public function completeForUser($meetingId, $ownerId)
+    {
+        $query = $this->db->prepare('UPDATE smart_meetings SET status = \'completed\', updated_at = UTC_TIMESTAMP() WHERE id = ? AND created_by = ? AND status = \'live\'');
+        $query->execute(array((int) $meetingId, (int) $ownerId));
+        return $query->rowCount() === 1;
+    }
+
     public function deleteForUser($meetingId, $ownerId)
     {
         $this->db->beginTransaction();

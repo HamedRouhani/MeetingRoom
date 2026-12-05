@@ -213,6 +213,12 @@
     });
   });
 
+  document.querySelectorAll('[data-confirm-meeting-end]').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      if (!window.confirm('پایان جلسه ثبت شود؟ پس از آن ثبت‌نام مهمان جدید با پیوند دعوت متوقف می‌شود.')) event.preventDefault();
+    });
+  });
+
   document.querySelectorAll('[data-copy-link]').forEach(function (button) {
     button.addEventListener('click', function () {
       var input = button.closest('.meeting-invite-link-row') && button.closest('.meeting-invite-link-row').querySelector('[data-copy-source]');

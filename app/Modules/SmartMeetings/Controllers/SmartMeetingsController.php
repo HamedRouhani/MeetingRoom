@@ -581,6 +581,45 @@ class SmartMeetingsController extends Controller
         redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
     }
 
+    public function startMeeting()
+    {
+        $this->changeMeetingStatus('live');
+    }
+
+    public function completeMeeting()
+    {
+        $this->changeMeetingStatus('completed');
+    }
+
+    private function changeMeetingStatus($targetStatus)
+    {
+        $this->requireUser('/smart-meetings');
+        $meetingId = isset($_POST['meeting_id']) && ctype_digit((string) $_POST['meeting_id']) ? (int) $_POST['meeting_id'] : 0;
+        if (!csrf_is_valid(isset($_POST['_csrf']) ? $_POST['_csrf'] : null)) {
+            http_response_code(419);
+            $this->render('pages/error', array('message' => 'نشست شما معتبر نیست. صفحه را تازه کنید و دوباره تلاش کنید.'));
+            return;
+        }
+
+        try {
+            $model = new Meeting(Database::connection());
+            $changed = $meetingId > 0 && ($targetStatus === 'live'
+                ? $model->startForUser($meetingId, $_SESSION['user_id'])
+                : $model->completeForUser($meetingId, $_SESSION['user_id']));
+            if ($changed) {
+                flash_message('success', $targetStatus === 'live' ? 'جلسه در حال برگزاری ثبت شد.' : 'پایان جلسه ثبت شد؛ حالا می‌توانید جمع‌بندی و اقدام‌ها را نهایی کنید.');
+            } else {
+                flash_message('error', $targetStatus === 'live'
+                    ? 'برای شروع، جلسه باید برنامه‌ریزی‌شده باشد و اتاق Google Meet داشته باشد.'
+                    : 'این جلسه در وضعیت در حال برگزاری نیست.');
+            }
+        } catch (Throwable $exception) {
+            error_log('[SmartMeetings] lifecycle update failed (' . get_class($exception) . ').');
+            flash_message('error', 'به‌روزرسانی وضعیت جلسه انجام نشد.');
+        }
+        redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
+    }
+
     public function delete()
     {
         $this->requireUser('/smart-meetings');
