@@ -240,7 +240,7 @@ class Meeting
 
     public function issueInviteForUser($meetingId, $ownerId)
     {
-        $meetingQuery = $this->db->prepare('SELECT starts_at, duration_minutes FROM smart_meetings WHERE id = ? AND created_by = ? AND status = \'planned\' AND DATE_ADD(starts_at, INTERVAL duration_minutes MINUTE) > UTC_TIMESTAMP() LIMIT 1');
+        $meetingQuery = $this->db->prepare('SELECT starts_at, duration_minutes, status, google_meet_url FROM smart_meetings WHERE id = ? AND created_by = ? AND ((status = \'planned\' AND DATE_ADD(starts_at, INTERVAL duration_minutes MINUTE) > UTC_TIMESTAMP()) OR (status = \'live\' AND google_meet_url IS NOT NULL AND google_meet_url <> \'\')) LIMIT 1');
         $meetingQuery->execute(array((int) $meetingId, (int) $ownerId));
         $meeting = $meetingQuery->fetch();
         if (!$meeting) {
@@ -248,7 +248,10 @@ class Meeting
         }
 
         $token = bin2hex(random_bytes(32));
-        $expiresAt = (new \DateTimeImmutable($meeting['starts_at'], new \DateTimeZone('UTC')))
+        $expiryBase = $meeting['status'] === 'live'
+            ? new \DateTimeImmutable('now', new \DateTimeZone('UTC'))
+            : new \DateTimeImmutable($meeting['starts_at'], new \DateTimeZone('UTC'));
+        $expiresAt = $expiryBase
             ->modify('+' . ((int) $meeting['duration_minutes'] + 1440) . ' minutes')
             ->format('Y-m-d H:i:s');
         $query = $this->db->prepare('INSERT INTO smart_meeting_invites (meeting_id, token_hash, expires_at, created_at, revoked_at) VALUES (?, ?, ?, UTC_TIMESTAMP(), NULL) ON DUPLICATE KEY UPDATE token_hash = VALUES(token_hash), expires_at = VALUES(expires_at), created_at = UTC_TIMESTAMP(), revoked_at = NULL');

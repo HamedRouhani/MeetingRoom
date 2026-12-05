@@ -82,7 +82,7 @@ $workflowSteps = array('دعوت از همراهان', 'دستور جلسه', '�
         <section class="meeting-workflow-panel" data-workflow-panel="0" aria-labelledby="meeting-step-invite">
           <div class="meeting-workflow-panel-heading">
             <span class="meeting-step-large-number">۰۱</span>
-            <div><span class="section-kicker"><span>پیش از جلسه</span><span class="kicker-line"></span></span><h2 id="meeting-step-invite">دعوت از همراهان</h2><p>یک پیوند بسازید و خودتان برای شرکت‌کنندگان بفرستید. مهمان برای اعلام حضور فقط نام نمایشی وارد می‌کند و حساب کاربری نمی‌سازد.</p></div>
+            <div><span class="section-kicker"><span>دعوت از همراهان</span><span class="kicker-line"></span></span><h2 id="meeting-step-invite">دعوت از همراهان</h2><p>پیش از شروع یا هنگام برگزاری جلسه، پیوند دعوت را بسازید و برای همراهان بفرستید. آن‌ها پس از ثبت نام نمایشی، از طریق لینک Google Meet وارد تماس می‌شوند.</p></div>
           </div>
           <?php if (!empty($inviteUrl)): ?>
             <div class="meeting-invite-link-row"><input type="url" readonly dir="ltr" value="<?= e($inviteUrl) ?>" data-copy-source aria-label="پیوند دعوت جلسه"><button class="button button-primary" type="button" data-copy-link>کپی پیوند دعوت</button></div>
@@ -92,7 +92,7 @@ $workflowSteps = array('دعوت از همراهان', 'دستور جلسه', '�
               <form method="post" action="/smart-meetings/invite/create" class="meeting-invite-create-form"><?php csrf_field(); ?><input type="hidden" name="meeting_id" value="<?= (int) $meeting['id'] ?>"><button class="button button-primary" type="submit">ساخت پیوند دعوت</button></form>
             </div>
           <?php else: ?>
-            <p class="meeting-invite-expired-note">زمان این جلسه گذشته است. برای دعوت، جلسه‌ای با زمان آینده بسازید.</p>
+            <p class="meeting-invite-expired-note">در این وضعیت امکان صدور پیوند دعوت نیست. می‌توانید برای جلسهٔ آینده یا جلسهٔ در حال برگزاری لینک بسازید.</p>
           <?php endif; ?>
           <?php if (!empty($inviteUrl) && !empty($canIssueInvite)): ?><details class="meeting-regenerate-invite"><summary>ساخت پیوند تازه</summary><p>پیوند قبلی باطل می‌شود و مهمانان باید از پیوند جدید استفاده کنند.</p><form method="post" action="/smart-meetings/invite/create"><?php csrf_field(); ?><input type="hidden" name="meeting_id" value="<?= (int) $meeting['id'] ?>"><button class="button button-outline" type="submit">ساخت پیوند تازه و باطل‌کردن قبلی</button></form></details><?php endif; ?>
           <div class="meeting-workflow-nav"><span></span><button class="button button-primary" type="button" data-workflow-next>ادامه به دستور جلسه <span aria-hidden="true">←</span></button></div>

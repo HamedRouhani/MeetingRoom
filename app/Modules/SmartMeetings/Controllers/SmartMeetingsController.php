@@ -192,7 +192,8 @@ class SmartMeetingsController extends Controller
         $meeting['starts_at_local'] = $meetingDate->setTimezone(new DateTimeZone('Asia/Tehran'))->format('Y-m-d H:i');
         $meeting['starts_at_iso'] = $meetingDate->format('Y-m-d\TH:i:s\Z');
         $meetingEnd = $meetingDate->modify('+' . (int) $meeting['duration_minutes'] . ' minutes');
-        $canIssueInvite = $meeting['status'] === 'planned' && $meetingEnd > new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $canIssueInvite = $meeting['status'] === 'live'
+            || ($meeting['status'] === 'planned' && $meetingEnd > new DateTimeImmutable('now', new DateTimeZone('UTC')));
         if (isset($_SESSION['smart_meeting_agenda_old'][$meetingId])) {
             $meeting['agenda'] = $_SESSION['smart_meeting_agenda_old'][$meetingId];
             unset($_SESSION['smart_meeting_agenda_old'][$meetingId]);
@@ -671,7 +672,7 @@ class SmartMeetingsController extends Controller
         try {
             $token = $meetingId > 0 ? (new Meeting(Database::connection()))->issueInviteForUser($meetingId, $_SESSION['user_id']) : null;
             if (!$token) {
-                flash_message('error', 'ساخت پیوند دعوت فقط تا پایان زمان برنامه‌ریزی‌شدهٔ جلسه امکان‌پذیر است. برای جلسهٔ جدید، زمان آینده‌ای ثبت کنید.');
+                flash_message('error', 'پیوند دعوت برای جلسهٔ آینده یا جلسهٔ در حال برگزاریِ دارای لینک Google Meet قابل ساخت است.');
             } else {
                 $_SESSION['smart_meeting_invite_plain'][$meetingId] = $token;
                 flash_message('success', 'پیوند دعوت ساخته شد. ساخت پیوند تازه، پیوند قبلی را باطل می‌کند.');
