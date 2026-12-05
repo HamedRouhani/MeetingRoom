@@ -373,3 +373,17 @@
 @media(max-width:760px){.meeting-lifecycle-form{align-items:stretch;flex-direction:column}.meeting-lifecycle-form .button{width:100%;justify-content:center}.meeting-lifecycle-form small{font-size:11px}}
 @media(max-width:800px){.meeting-stepper{grid-template-columns:repeat(5,minmax(145px,1fr));overflow-x:auto;padding-bottom:5px;scroll-snap-type:x proximity}.meeting-stepper-item{scroll-snap-align:start}.meeting-workflow{padding:18px 14px}.meeting-yar-value{padding:18px 15px}}
 @media(max-width:600px){.meeting-yar-value{grid-template-columns:36px minmax(0,1fr);gap:11px;margin-top:14px}.meeting-yar-value-mark{width:35px;height:35px;font-size:20px}.meeting-yar-value h2{font-size:18px;line-height:1.8}.meeting-yar-value-points{display:grid;grid-template-columns:1fr;gap:6px}.meeting-yar-value-points>span{padding:7px 9px}.meeting-workflow-heading h2{font-size:18px}.meeting-workflow-progress-label{font-size:11px}.meeting-workflow-panels{padding:16px 12px}.meeting-workflow-panel-heading{grid-template-columns:36px minmax(0,1fr);gap:10px}.meeting-step-large-number{width:35px;height:35px;font-size:13px}.meeting-workflow-panel-heading h2{font-size:18px}.meeting-workflow-panel-heading p{font-size:13px}.meeting-step-action{align-items:stretch;flex-direction:column}.meeting-step-action .button{width:100%;justify-content:center}.meeting-guest-roster-summary{align-items:flex-start;flex-direction:column}.meeting-guest-roster-list{grid-template-columns:1fr}.meeting-guest-roster-list>li{grid-template-columns:35px minmax(0,1fr) auto}.meeting-workflow-nav .button{min-height:40px;padding-inline:11px;font-size:12px}.meeting-workflow-nav .button-primary{margin-inline-start:auto}}
+
+/* Manual Google Meet link workflow. */
+.meeting-manual-setup{margin-top:14px;padding:19px;background:var(--surface-soft);border:1px solid var(--line);border-radius:12px}
+.meeting-manual-setup-intro{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+.meeting-manual-setup-intro>div{min-width:0}
+.meeting-manual-setup-intro b{font-size:15px}
+.meeting-manual-setup-intro p{margin:4px 0 0;color:var(--muted);font-size:13px;line-height:1.9}
+.meeting-manual-setup-intro>.button{white-space:nowrap}
+.meeting-link-form-primary{margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}
+.meeting-link-form-primary>small,.meeting-manual-link .meeting-link-form>small{color:var(--muted);font-size:12px;line-height:1.8}
+.meeting-link-saved{display:flex;align-items:flex-start;gap:9px;margin-top:12px;padding:11px 13px;border-radius:9px;background:color-mix(in srgb,var(--teal) 8%,var(--surface));color:var(--teal)}
+.meeting-link-saved>span{font-weight:800}
+.meeting-link-saved p{margin:0;font-size:13px;line-height:1.8}
+@media(max-width:760px){.meeting-manual-setup{padding:15px 12px}.meeting-manual-setup-intro{grid-template-columns:1fr}.meeting-manual-setup-intro>.button{width:100%;justify-content:center}.meeting-link-form-primary .meeting-invite-link-row{display:grid;grid-template-columns:1fr}.meeting-link-form-primary .meeting-invite-link-row>*{width:100%}}

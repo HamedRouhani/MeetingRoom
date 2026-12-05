@@ -363,13 +363,15 @@ class SmartMeetingsController extends Controller
             redirect_to($returnPath);
         }
 
-        $phase = 'exchange';
+        $phase = 'authorization_code_exchange';
         try {
             $service = new GoogleMeetService();
             $tokens = $service->exchangeAuthorizationCode($code);
+            $phase = 'validate_granted_scope';
             if (!in_array(GoogleMeetService::MEET_SCOPE, $tokens['scope_list'], true)) {
                 throw new RuntimeException('Google Meet creation scope was not granted.');
             }
+            $phase = 'load_existing_connection';
             $connectionModel = new GoogleConnection(Database::connection());
             $previous = $connectionModel->findForUser($_SESSION['user_id']);
             $refreshToken = isset($tokens['refresh_token']) && is_string($tokens['refresh_token']) && $tokens['refresh_token'] !== ''
@@ -378,6 +380,7 @@ class SmartMeetingsController extends Controller
             if ($refreshToken === null && (!$previous || !hash_equals((string) $previous['google_sub'], (string) $tokens['identity']['subject']))) {
                 throw new RuntimeException('Google did not return an offline refresh token.');
             }
+            $phase = 'encrypt_refresh_token';
             $encryptedRefreshToken = $refreshToken !== null
                 ? $service->encryptToken($refreshToken, $_SESSION['user_id'])
                 : $previous['refresh_token_ciphertext'];
@@ -449,32 +452,42 @@ class SmartMeetingsController extends Controller
 
     private function createGoogleMeetSpaceForUser($meetingId, $ownerId)
     {
-        $meetingModel = new Meeting(Database::connection());
-        $meeting = $meetingModel->findForUser($meetingId, $ownerId);
-        if (!$meeting || $meeting['status'] !== 'planned') {
-            flash_message('error', 'اتاق فقط برای جلسهٔ برنامه‌ریزی‌شده و متعلق به شما ساخته می‌شود.');
-            return false;
-        }
-        if (!empty($meeting['google_meet_url'])) {
-            flash_message('success', 'پیوند جلسه از قبل آماده است.');
-            return true;
-        }
-        $connection = (new GoogleConnection(Database::connection()))->findForUser($ownerId);
-        if (!$connection) {
-            flash_message('error', 'ابتدا حساب Google Meet را متصل کنید.');
-            return false;
-        }
-        $service = new GoogleMeetService();
-        $refreshToken = $service->decryptToken($connection['refresh_token_ciphertext'], $ownerId);
-        $space = $service->createSpace($refreshToken);
-        if (!$meetingModel->saveGoogleMeetSpaceForUser($meetingId, $ownerId, $space['name'], $space['url'])) {
-            $latest = $meetingModel->findForUser($meetingId, $ownerId);
-            if (!$latest || empty($latest['google_meet_url'])) {
-                throw new RuntimeException('Google Meet space could not be attached to the meeting.');
+        $phase = 'load_meeting';
+        try {
+            $meetingModel = new Meeting(Database::connection());
+            $meeting = $meetingModel->findForUser($meetingId, $ownerId);
+            if (!$meeting || $meeting['status'] !== 'planned') {
+                flash_message('error', 'اتاق فقط برای جلسهٔ برنامه‌ریزی‌شده و متعلق به شما ساخته می‌شود.');
+                return false;
             }
+            if (!empty($meeting['google_meet_url'])) {
+                flash_message('success', 'پیوند جلسه از قبل آماده است.');
+                return true;
+            }
+            $phase = 'load_google_connection';
+            $connection = (new GoogleConnection(Database::connection()))->findForUser($ownerId);
+            if (!$connection) {
+                flash_message('error', 'ابتدا حساب Google Meet را متصل کنید.');
+                return false;
+            }
+            $service = new GoogleMeetService();
+            $phase = 'decrypt_refresh_token';
+            $refreshToken = $service->decryptToken($connection['refresh_token_ciphertext'], $ownerId);
+            $phase = 'create_google_space';
+            $space = $service->createSpace($refreshToken);
+            $phase = 'save_google_space';
+            if (!$meetingModel->saveGoogleMeetSpaceForUser($meetingId, $ownerId, $space['name'], $space['url'])) {
+                $latest = $meetingModel->findForUser($meetingId, $ownerId);
+                if (!$latest || empty($latest['google_meet_url'])) {
+                    throw new RuntimeException('Google Meet space could not be attached to the meeting.');
+                }
+            }
+            flash_message('success', 'اتاق Google Meet ساخته شد؛ لینک آن برای مهمانان تأییدشده آماده است.');
+            return true;
+        } catch (Throwable $exception) {
+            error_log('[Google Meet] room_flow_stage=' . $phase . '; exception=' . get_class($exception));
+            throw $exception;
         }
-        flash_message('success', 'اتاق Google Meet ساخته شد؛ لینک آن برای مهمانان تأییدشده آماده است.');
-        return true;
     }
 
     public function saveOutcome()
