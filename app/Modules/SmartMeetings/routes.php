@@ -20,6 +20,18 @@ return function ($router) {
     $router->post('/smart-meetings/meet-link', function () {
         (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->saveGoogleMeetUrl();
     });
+    $router->get('/smart-meetings/google/connect', function () {
+        (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->connectGoogleMeet();
+    });
+    $router->get('/smart-meetings/google/callback', function () {
+        (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->googleMeetCallback();
+    });
+    $router->post('/smart-meetings/meet/create', function () {
+        (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->createGoogleMeetRoom();
+    });
+    $router->post('/smart-meetings/google/disconnect', function () {
+        (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->disconnectGoogleMeet();
+    });
     $router->post('/smart-meetings/outcome', function () {
         (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->saveOutcome();
     });

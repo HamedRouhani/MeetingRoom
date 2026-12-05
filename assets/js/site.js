@@ -148,6 +148,12 @@
     });
   });
 
+  document.querySelectorAll('[data-confirm-google-disconnect]').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      if (!window.confirm('اتصال Google Meet و مجوز ذخیره‌شده لغو شود؟ ممکن است برای اتصال دوباره یا ورود بعدی گوگل، تأیید دسترسی را دوباره انجام دهید.')) event.preventDefault();
+    });
+  });
+
   document.querySelectorAll('[data-confirm-cancel]').forEach(function (form) {
     form.addEventListener('submit', function (event) {
       if (!window.confirm('جلسه لغو شود؟ پس از لغو، دستور جلسه قابل ویرایش نخواهد بود.')) event.preventDefault();

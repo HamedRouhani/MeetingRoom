@@ -16,7 +16,7 @@ $isGuestRegistered = !empty($meeting) && !empty($guest) && (int) $guest['invite_
         <?php if (!empty($flash)): ?><div class="auth-alert auth-alert-<?= e($flash['type']) ?>" role="status"><?= e($flash['message']) ?></div><?php endif; ?>
         <?php if ($isGuestRegistered): ?>
           <div class="meeting-guest-waiting"><span aria-hidden="true">✓</span><div><b>آماده‌سازی ورود انجام شد، <?= e($guest['display_name']) ?></b><p>ثبت نام نمایشی و تأیید اطلاعیه انجام شد. برای ورود به تماس تصویری از دکمهٔ زیر استفاده کنید.</p></div></div>
-          <?php if (!empty($meeting['google_meet_url'])): ?><a class="button button-primary meeting-guest-join" href="<?= e($meeting['google_meet_url']) ?>" target="_blank" rel="noopener noreferrer">پیوستن به Google Meet <span aria-hidden="true">↗</span></a><?php else: ?><div class="meeting-guest-waiting"><span aria-hidden="true">◷</span><div><b>لینک تماس هنوز آماده نیست</b><p>میزبان پس از افزودن پیوند Google Meet، همین صفحه را در اختیار شما می‌گذارد.</p></div></div><?php endif; ?>
+          <?php if (!empty($meeting['google_meet_url'])): ?><a class="button button-primary meeting-guest-join" href="<?= e($meeting['google_meet_url']) ?>" target="_blank" rel="noopener noreferrer">پیوستن به Google Meet <span aria-hidden="true">↗</span></a><?php else: ?><div class="meeting-guest-waiting"><span aria-hidden="true">◷</span><div><b>لینک تماس هنوز آماده نیست</b><p>به‌محض اینکه میزبان اتاق Google Meet را بسازد، دکمهٔ پیوستن در همین صفحه نمایش داده می‌شود.</p></div></div><?php endif; ?>
         <?php else: ?>
           <form method="post" action="/smart-meetings/invite?token=<?= e(rawurlencode($token)) ?>" class="meeting-guest-form">
             <?php csrf_field(); ?>

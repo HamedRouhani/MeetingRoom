@@ -4,10 +4,13 @@ namespace App\Modules\SmartMeetings\Controllers;
 use App\Core\Controller;
 use App\Core\Database;
 use App\Core\Env;
+use App\Modules\SmartMeetings\Models\GoogleConnection;
 use App\Modules\SmartMeetings\Models\Meeting;
+use App\Modules\SmartMeetings\Services\GoogleMeetService;
 use App\Modules\SmartMeetings\Services\MeetingPreparationService;
 use DateTimeImmutable;
 use DateTimeZone;
+use RuntimeException;
 use Throwable;
 
 if (!defined('APP_ENTRY')) {
@@ -176,6 +179,13 @@ class SmartMeetingsController extends Controller
             error_log('[SmartMeetings] outcome lookup failed (' . get_class($exception) . ').');
             $meeting['outcome'] = array('summary' => '', 'decisions' => array(), 'actions' => array());
         }
+        try {
+            $googleConnection = (new GoogleConnection(Database::connection()))->findForUser($_SESSION['user_id']);
+            $meeting['google_connection'] = $googleConnection ? array('google_email' => $googleConnection['google_email']) : null;
+        } catch (Throwable $exception) {
+            error_log('[SmartMeetings] Google connection lookup failed (' . get_class($exception) . ').');
+            $meeting['google_connection'] = null;
+        }
 
         $meeting['type_label'] = (new MeetingPreparationService())->typeLabel($meeting['meeting_type']);
         $meetingDate = new DateTimeImmutable($meeting['starts_at'], new DateTimeZone('UTC'));
@@ -285,7 +295,7 @@ class SmartMeetingsController extends Controller
             $this->render('pages/error', array('message' => 'نشست شما معتبر نیست. صفحه را تازه کنید و دوباره تلاش کنید.'));
             return;
         }
-        $meetingId = isset($_POST['meeting_id']) && ctype_digit((string) $_POST['meeting_id']) ? (int) $_POST['meeting_id'] : 0;
+        $meetingId = isset($_POST['meeting_id']) && is_scalar($_POST['meeting_id']) && ctype_digit((string) $_POST['meeting_id']) ? (int) $_POST['meeting_id'] : 0;
         $url = trim(isset($_POST['google_meet_url']) && is_scalar($_POST['google_meet_url']) ? (string) $_POST['google_meet_url'] : '');
         if ($url !== '' && !$this->isGoogleMeetUrl($url)) {
             flash_message('error', 'پیوند معتبر Google Meet را وارد کنید.');
@@ -296,9 +306,175 @@ class SmartMeetingsController extends Controller
             flash_message($saved ? 'success' : 'error', $saved ? ($url === '' ? 'پیوند Google Meet از جلسه برداشته شد.' : 'پیوند Google Meet ذخیره شد؛ مهمانان تأییدشده آن را می‌بینند.') : 'جلسه پیدا نشد یا لغو شده است.');
         } catch (Throwable $exception) {
             error_log('[SmartMeetings] Google Meet link save failed (' . get_class($exception) . ').');
-            flash_message('error', 'ذخیرهٔ پیوند انجام نشد. migration محلی Rev 3.0 را روی دیتابیس اجرا کنید.');
+            flash_message('error', 'ذخیرهٔ پیوند انجام نشد. migration محلی Rev 3.1 را روی دیتابیس اجرا کنید.');
         }
         redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
+    }
+
+    public function connectGoogleMeet()
+    {
+        $this->requireUser('/smart-meetings');
+        $meetingId = isset($_GET['meeting_id']) && is_scalar($_GET['meeting_id']) && ctype_digit((string) $_GET['meeting_id']) ? (int) $_GET['meeting_id'] : 0;
+        if ($meetingId > 0) {
+            $meeting = (new Meeting(Database::connection()))->findForUser($meetingId, $_SESSION['user_id']);
+            if (!$meeting || $meeting['status'] !== 'planned') {
+                flash_message('error', 'برای این جلسه امکان ساخت اتاق Google Meet وجود ندارد.');
+                redirect_to('/smart-meetings');
+            }
+        }
+
+        try {
+            $state = bin2hex(random_bytes(32));
+            $_SESSION['smart_meeting_google_state'] = $state;
+            $_SESSION['smart_meeting_google_started_at'] = time();
+            $_SESSION['smart_meeting_google_return_id'] = $meetingId;
+            $url = (new GoogleMeetService())->authorizationUrl($state);
+            header('Location: ' . $url, true, 302);
+            exit;
+        } catch (Throwable $exception) {
+            unset($_SESSION['smart_meeting_google_state'], $_SESSION['smart_meeting_google_started_at'], $_SESSION['smart_meeting_google_return_id']);
+            error_log('[Google Meet] OAuth start failed (' . get_class($exception) . ').');
+            flash_message('error', 'اتصال Google Meet پیکربندی نشده است. تنظیمات OAuth و کلید رمزگذاری را بررسی کنید.');
+            redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
+        }
+    }
+
+    public function googleMeetCallback()
+    {
+        $this->requireUser('/login');
+        $expectedState = isset($_SESSION['smart_meeting_google_state']) ? (string) $_SESSION['smart_meeting_google_state'] : '';
+        $startedAt = isset($_SESSION['smart_meeting_google_started_at']) ? (int) $_SESSION['smart_meeting_google_started_at'] : 0;
+        $meetingId = isset($_SESSION['smart_meeting_google_return_id']) ? (int) $_SESSION['smart_meeting_google_return_id'] : 0;
+        $receivedState = isset($_GET['state']) && is_scalar($_GET['state']) ? (string) $_GET['state'] : '';
+        unset($_SESSION['smart_meeting_google_state'], $_SESSION['smart_meeting_google_started_at'], $_SESSION['smart_meeting_google_return_id']);
+        $returnPath = $meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings';
+
+        if ($expectedState === '' || $receivedState === '' || !hash_equals($expectedState, $receivedState) || $startedAt < time() - 600 || $startedAt > time()) {
+            flash_message('error', 'درخواست اتصال Google Meet معتبر یا به‌روز نیست؛ دوباره تلاش کنید.');
+            redirect_to($returnPath);
+        }
+        if (!empty($_GET['error'])) {
+            flash_message('error', 'اتصال Google Meet لغو شد. برای ساخت اتاق جلسه باید مجوز درخواستی را بپذیرید.');
+            redirect_to($returnPath);
+        }
+        $code = isset($_GET['code']) && is_scalar($_GET['code']) ? (string) $_GET['code'] : '';
+        if ($code === '' || strlen($code) > 4096) {
+            flash_message('error', 'پاسخ اتصال Google Meet کامل نبود؛ دوباره تلاش کنید.');
+            redirect_to($returnPath);
+        }
+
+        $phase = 'exchange';
+        try {
+            $service = new GoogleMeetService();
+            $tokens = $service->exchangeAuthorizationCode($code);
+            if (!in_array(GoogleMeetService::MEET_SCOPE, $tokens['scope_list'], true)) {
+                throw new RuntimeException('Google Meet creation scope was not granted.');
+            }
+            $connectionModel = new GoogleConnection(Database::connection());
+            $previous = $connectionModel->findForUser($_SESSION['user_id']);
+            $refreshToken = isset($tokens['refresh_token']) && is_string($tokens['refresh_token']) && $tokens['refresh_token'] !== ''
+                ? $tokens['refresh_token']
+                : null;
+            if ($refreshToken === null && (!$previous || !hash_equals((string) $previous['google_sub'], (string) $tokens['identity']['subject']))) {
+                throw new RuntimeException('Google did not return an offline refresh token.');
+            }
+            $encryptedRefreshToken = $refreshToken !== null
+                ? $service->encryptToken($refreshToken, $_SESSION['user_id'])
+                : $previous['refresh_token_ciphertext'];
+            $phase = 'save_connection';
+            $connectionModel->saveForUser(
+                $_SESSION['user_id'],
+                $tokens['identity']['subject'],
+                $tokens['identity']['email'],
+                $encryptedRefreshToken,
+                implode(' ', $tokens['scope_list'])
+            );
+            if ($meetingId > 0) {
+                $phase = 'create_space';
+                $this->createGoogleMeetSpaceForUser($meetingId, $_SESSION['user_id']);
+            } else {
+                flash_message('success', 'حساب Google Meet متصل شد؛ حالا از صفحهٔ جلسه اتاق را بسازید.');
+            }
+        } catch (Throwable $exception) {
+            error_log('[Google Meet] callback failed (phase=' . $phase . ', class=' . get_class($exception) . ').');
+            flash_message('error', $phase === 'create_space'
+                ? 'حساب گوگل وصل شد، اما ساخت اتاق کامل نشد. دوباره از صفحهٔ جلسه تلاش کنید.'
+                : 'اتصال Google Meet انجام نشد. تنظیمات OAuth، مجوز Meet و کلید رمزگذاری را بررسی کنید.');
+        }
+        redirect_to($returnPath);
+    }
+
+    public function createGoogleMeetRoom()
+    {
+        $this->requireUser('/smart-meetings');
+        $meetingId = isset($_POST['meeting_id']) && is_scalar($_POST['meeting_id']) && ctype_digit((string) $_POST['meeting_id']) ? (int) $_POST['meeting_id'] : 0;
+        if (!csrf_is_valid(isset($_POST['_csrf']) ? $_POST['_csrf'] : null)) {
+            http_response_code(419);
+            $this->render('pages/error', array('message' => 'نشست شما معتبر نیست. صفحه را تازه کنید و دوباره تلاش کنید.'));
+            return;
+        }
+        try {
+            $this->createGoogleMeetSpaceForUser($meetingId, $_SESSION['user_id']);
+        } catch (Throwable $exception) {
+            error_log('[Google Meet] space creation failed (' . get_class($exception) . ').');
+            flash_message('error', 'ساخت اتاق Google Meet انجام نشد. اتصال گوگل، دسترسی Meet API و migration دیتابیس را بررسی کنید.');
+        }
+        redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
+    }
+
+    public function disconnectGoogleMeet()
+    {
+        $this->requireUser('/smart-meetings');
+        $meetingId = isset($_POST['meeting_id']) && is_scalar($_POST['meeting_id']) && ctype_digit((string) $_POST['meeting_id']) ? (int) $_POST['meeting_id'] : 0;
+        if (!csrf_is_valid(isset($_POST['_csrf']) ? $_POST['_csrf'] : null)) {
+            http_response_code(419);
+            $this->render('pages/error', array('message' => 'نشست شما معتبر نیست. صفحه را تازه کنید و دوباره تلاش کنید.'));
+            return;
+        }
+        try {
+            $connections = new GoogleConnection(Database::connection());
+            $connection = $connections->findForUser($_SESSION['user_id']);
+            if ($connection) {
+                $service = new GoogleMeetService();
+                $service->revokeRefreshToken($service->decryptToken($connection['refresh_token_ciphertext'], $_SESSION['user_id']));
+                $connections->deleteForUser($_SESSION['user_id']);
+            }
+            flash_message('success', 'اتصال Google Meet لغو شد. لینک اتاق‌های ساخته‌شده در جلسه‌ها باقی می‌ماند.');
+        } catch (Throwable $exception) {
+            error_log('[Google Meet] disconnect failed (' . get_class($exception) . ').');
+            flash_message('error', 'لغو اتصال Google کامل نشد؛ اتصال برای حفظ امکان استفاده باقی ماند.');
+        }
+        redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
+    }
+
+    private function createGoogleMeetSpaceForUser($meetingId, $ownerId)
+    {
+        $meetingModel = new Meeting(Database::connection());
+        $meeting = $meetingModel->findForUser($meetingId, $ownerId);
+        if (!$meeting || $meeting['status'] !== 'planned') {
+            flash_message('error', 'اتاق فقط برای جلسهٔ برنامه‌ریزی‌شده و متعلق به شما ساخته می‌شود.');
+            return false;
+        }
+        if (!empty($meeting['google_meet_url'])) {
+            flash_message('success', 'پیوند جلسه از قبل آماده است.');
+            return true;
+        }
+        $connection = (new GoogleConnection(Database::connection()))->findForUser($ownerId);
+        if (!$connection) {
+            flash_message('error', 'ابتدا حساب Google Meet را متصل کنید.');
+            return false;
+        }
+        $service = new GoogleMeetService();
+        $refreshToken = $service->decryptToken($connection['refresh_token_ciphertext'], $ownerId);
+        $space = $service->createSpace($refreshToken);
+        if (!$meetingModel->saveGoogleMeetSpaceForUser($meetingId, $ownerId, $space['name'], $space['url'])) {
+            $latest = $meetingModel->findForUser($meetingId, $ownerId);
+            if (!$latest || empty($latest['google_meet_url'])) {
+                throw new RuntimeException('Google Meet space could not be attached to the meeting.');
+            }
+        }
+        flash_message('success', 'اتاق Google Meet ساخته شد؛ لینک آن برای مهمانان تأییدشده آماده است.');
+        return true;
     }
 
     public function saveOutcome()
@@ -309,7 +485,7 @@ class SmartMeetingsController extends Controller
             $this->render('pages/error', array('message' => 'نشست شما معتبر نیست. صفحه را تازه کنید و دوباره تلاش کنید.'));
             return;
         }
-        $meetingId = isset($_POST['meeting_id']) && ctype_digit((string) $_POST['meeting_id']) ? (int) $_POST['meeting_id'] : 0;
+        $meetingId = isset($_POST['meeting_id']) && is_scalar($_POST['meeting_id']) && ctype_digit((string) $_POST['meeting_id']) ? (int) $_POST['meeting_id'] : 0;
         $summary = trim(isset($_POST['summary']) && is_scalar($_POST['summary']) ? (string) $_POST['summary'] : '');
         $decisionsInput = isset($_POST['decision']) && is_array($_POST['decision']) ? array_values($_POST['decision']) : array();
         $titles = isset($_POST['action_title']) && is_array($_POST['action_title']) ? array_values($_POST['action_title']) : array();

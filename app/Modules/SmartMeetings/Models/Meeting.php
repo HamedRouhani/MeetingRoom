@@ -59,7 +59,7 @@ class Meeting
 
     public function findForUser($meetingId, $ownerId)
     {
-        $query = $this->db->prepare('SELECT id, meeting_code, title, purpose, meeting_type, status, starts_at, duration_minutes, timezone, google_meet_url, created_at FROM smart_meetings WHERE id = ? AND created_by = ? LIMIT 1');
+        $query = $this->db->prepare('SELECT id, meeting_code, title, purpose, meeting_type, status, starts_at, duration_minutes, timezone, google_meet_url, google_meet_space_name, created_at FROM smart_meetings WHERE id = ? AND created_by = ? LIMIT 1');
         $query->execute(array((int) $meetingId, (int) $ownerId));
         $meeting = $query->fetch();
         if (!$meeting) {
@@ -120,9 +120,18 @@ class Meeting
     {
         $meeting = $this->findForUser($meetingId, $ownerId);
         if (!$meeting || $meeting['status'] === 'cancelled') return false;
-        $query = $this->db->prepare('UPDATE smart_meetings SET google_meet_url = ?, updated_at = UTC_TIMESTAMP() WHERE id = ? AND created_by = ?');
+        $query = $this->db->prepare('UPDATE smart_meetings SET google_meet_url = ?, google_meet_space_name = NULL, updated_at = UTC_TIMESTAMP() WHERE id = ? AND created_by = ?');
         $query->execute(array($url, (int) $meetingId, (int) $ownerId));
         return true;
+    }
+
+    public function saveGoogleMeetSpaceForUser($meetingId, $ownerId, $spaceName, $url)
+    {
+        $meeting = $this->findForUser($meetingId, $ownerId);
+        if (!$meeting || $meeting['status'] !== 'planned' || !empty($meeting['google_meet_url'])) return false;
+        $query = $this->db->prepare('UPDATE smart_meetings SET google_meet_url = ?, google_meet_space_name = ?, updated_at = UTC_TIMESTAMP() WHERE id = ? AND created_by = ? AND status = \'planned\' AND google_meet_url IS NULL');
+        $query->execute(array($url, $spaceName, (int) $meetingId, (int) $ownerId));
+        return $query->rowCount() === 1;
     }
 
     public function outcomeForUser($meetingId, $ownerId)

@@ -19,7 +19,9 @@ require_once __DIR__ . '/app/Controllers/ContactController.php';
 require_once __DIR__ . '/app/Controllers/ProductsController.php';
 require_once __DIR__ . '/app/Controllers/AuthController.php';
 require_once __DIR__ . '/app/Modules/SmartMeetings/Models/Meeting.php';
+require_once __DIR__ . '/app/Modules/SmartMeetings/Models/GoogleConnection.php';
 require_once __DIR__ . '/app/Modules/SmartMeetings/Services/MeetingPreparationService.php';
+require_once __DIR__ . '/app/Modules/SmartMeetings/Services/GoogleMeetService.php';
 require_once __DIR__ . '/app/Modules/SmartMeetings/Controllers/SmartMeetingsController.php';
 
 App\Core\Session::start();

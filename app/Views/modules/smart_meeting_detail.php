@@ -67,21 +67,21 @@ $isEditable = isset($meeting['status']) && $meeting['status'] === 'planned';
       <?php endif; ?>
     </section>
     <section class="meeting-provider-card">
-      <div class="meeting-provider-card-heading"><span class="meeting-provider-icon" aria-hidden="true">G</span><div><span class="section-kicker"><span>تماس تصویری</span><span class="kicker-line"></span></span><h2>اتاق جلسه در Google Meet</h2><p>میزبان لینک جلسه را در Google Meet می‌سازد و اینجا قرار می‌دهد. مهمانان ثبت‌نام‌شده از صفحهٔ دعوت وارد تماس می‌شوند.</p></div></div>
+      <div class="meeting-provider-card-heading"><span class="meeting-provider-icon" aria-hidden="true">G</span><div><span class="section-kicker"><span>تماس تصویری</span><span class="kicker-line"></span></span><h2>اتاق جلسه در Google Meet</h2><p>اتاق از داخل جلسه‌یار ساخته می‌شود؛ لینک برای میزبان و مهمانان ثبت‌نام‌شده در دسترس قرار می‌گیرد.</p></div></div>
       <?php if (!empty($meeting['google_meet_url'])): ?>
         <div class="meeting-provider-actions"><a class="button button-primary" href="<?= e($meeting['google_meet_url']) ?>" target="_blank" rel="noopener noreferrer">ورود میزبان به تماس <span aria-hidden="true">↗</span></a><button class="button button-outline" type="button" data-copy-link data-copy-value="<?= e($meeting['google_meet_url']) ?>">کپی لینک Meet</button></div>
+        <?php if ($isEditable && empty($meeting['google_connection'])): ?><a class="meeting-google-connect-future" href="/smart-meetings/google/connect?meeting_id=<?= (int) $meeting['id'] ?>">اتصال Google برای ساخت اتاق جلسه‌های بعدی</a><?php endif; ?>
+        <?php if ($isEditable && !empty($meeting['google_connection'])): ?><div class="meeting-google-connected"><span aria-hidden="true">✓</span><span>Google متصل: <?= e($meeting['google_connection']['google_email']) ?></span><a href="/smart-meetings/google/connect?meeting_id=<?= (int) $meeting['id'] ?>">اتصال دوباره</a><form method="post" action="/smart-meetings/google/disconnect" data-confirm-google-disconnect><?php csrf_field(); ?><input type="hidden" name="meeting_id" value="<?= (int) $meeting['id'] ?>"><button type="submit">لغو اتصال</button></form></div><?php endif; ?>
+      <?php elseif ($isEditable && !empty($meeting['google_connection'])): ?>
+        <div class="meeting-google-connected"><span aria-hidden="true">✓</span><span>Google متصل: <?= e($meeting['google_connection']['google_email']) ?></span><a href="/smart-meetings/google/connect?meeting_id=<?= (int) $meeting['id'] ?>">اتصال دوباره</a><form method="post" action="/smart-meetings/google/disconnect" data-confirm-google-disconnect><?php csrf_field(); ?><input type="hidden" name="meeting_id" value="<?= (int) $meeting['id'] ?>"><button type="submit">لغو اتصال</button></form></div>
+        <form method="post" action="/smart-meetings/meet/create" class="meeting-create-room-form"><?php csrf_field(); ?><input type="hidden" name="meeting_id" value="<?= (int) $meeting['id'] ?>"><button class="button button-primary" type="submit">ساخت اتاق و لینک جلسه <span aria-hidden="true">＋</span></button></form>
+      <?php elseif ($isEditable): ?>
+        <a class="button button-primary" href="/smart-meetings/google/connect?meeting_id=<?= (int) $meeting['id'] ?>">اتصال Google و ساخت اتاق <span aria-hidden="true">↗</span></a>
       <?php else: ?>
-        <a class="button button-outline" href="https://meet.google.com/new" target="_blank" rel="noopener noreferrer">ساخت جلسه در Google Meet <span aria-hidden="true">↗</span></a>
+        <p class="meeting-provider-disclaimer">برای این جلسه هنوز اتاق Google Meet ساخته نشده است.</p>
       <?php endif; ?>
-      <?php if ($isEditable): ?>
-        <form method="post" action="/smart-meetings/meet-link" class="meeting-link-form">
-          <?php csrf_field(); ?><input type="hidden" name="meeting_id" value="<?= (int) $meeting['id'] ?>">
-          <label for="google-meet-url">پیوند جلسهٔ Google Meet</label>
-          <div class="meeting-invite-link-row"><input id="google-meet-url" type="url" name="google_meet_url" maxlength="512" value="<?= e(isset($meeting['google_meet_url']) ? $meeting['google_meet_url'] : '') ?>" placeholder="https://meet.google.com/abc-defg-hij" dir="ltr"><button class="button button-primary" type="submit">ذخیرهٔ پیوند</button></div>
-          <small>در Google Meet جلسه را بسازید و لینک آن را اینجا وارد کنید. فقط میزبان می‌تواند لینک را تغییر دهد.</small>
-        </form>
-      <?php endif; ?>
-      <p class="meeting-provider-disclaimer">تماس در سرویس Google Meet برگزار می‌شود. این سایت تماس را ضبط یا رونویسی نمی‌کند؛ جمع‌بندی، تصمیم‌ها و اقدام‌ها را خودتان ثبت و مدیریت می‌کنید.</p>
+      <?php if ($isEditable): ?><details class="meeting-manual-link"><summary>ثبت دستی لینک جایگزین</summary><form method="post" action="/smart-meetings/meet-link" class="meeting-link-form"><?php csrf_field(); ?><input type="hidden" name="meeting_id" value="<?= (int) $meeting['id'] ?>"><label for="google-meet-url">پیوند Google Meet</label><div class="meeting-invite-link-row"><input id="google-meet-url" type="url" name="google_meet_url" maxlength="512" placeholder="https://meet.google.com/abc-defg-hij" dir="ltr"><button class="button button-outline" type="submit">ذخیرهٔ لینک دستی</button></div></form></details><?php endif; ?>
+      <p class="meeting-provider-disclaimer">تماس در Google Meet برگزار می‌شود. جلسه‌یار فقط اتاق را می‌سازد و لینک را مدیریت می‌کند؛ ضبط یا رونویسی تماس در این مرحله فعال نیست.</p>
     </section>
     <section class="meeting-outcome-card">
       <div class="meeting-agenda-heading"><div><span class="section-kicker"><span>از گفت‌وگو تا اقدام</span><span class="kicker-line"></span></span><h2>جمع‌بندی و پیگیری</h2></div><span class="workspace-readonly-badge">خصوصی برای میزبان</span></div>
