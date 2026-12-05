@@ -109,6 +109,35 @@ class Meeting
         return $query->rowCount() === 1;
     }
 
+    public function deleteForUser($meetingId, $ownerId)
+    {
+        $this->db->beginTransaction();
+        try {
+            $meetingQuery = $this->db->prepare('SELECT id, status FROM smart_meetings WHERE id = ? AND created_by = ? LIMIT 1 FOR UPDATE');
+            $meetingQuery->execute(array((int) $meetingId, (int) $ownerId));
+            $meeting = $meetingQuery->fetch();
+            if (!$meeting || $meeting['status'] === 'live') {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $deleteQuery = $this->db->prepare('DELETE FROM smart_meetings WHERE id = ? AND created_by = ?');
+            $deleteQuery->execute(array((int) $meetingId, (int) $ownerId));
+            if ($deleteQuery->rowCount() !== 1) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $this->db->commit();
+            return true;
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
     public function guestsForUser($meetingId, $ownerId)
     {
         $query = $this->db->prepare('SELECT g.display_name, g.created_at FROM smart_meeting_guests g INNER JOIN smart_meeting_invites i ON i.id = g.invite_id INNER JOIN smart_meetings m ON m.id = i.meeting_id WHERE m.id = ? AND m.created_by = ? ORDER BY g.created_at DESC LIMIT 100');

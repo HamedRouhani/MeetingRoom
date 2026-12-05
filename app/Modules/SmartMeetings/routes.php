@@ -41,6 +41,9 @@ return function ($router) {
     $router->post('/smart-meetings/cancel', function () {
         (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->cancel();
     });
+    $router->post('/smart-meetings/delete', function () {
+        (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->delete();
+    });
     $router->post('/smart-meetings/invite/create', function () {
         (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->issueInvite();
     });

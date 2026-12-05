@@ -207,6 +207,12 @@
     });
   });
 
+  document.querySelectorAll('[data-confirm-delete]').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      if (!window.confirm('این کار جلسه و اطلاعات وابستهٔ آن، از جمله دعوت‌نامه، ثبت‌نام مهمانان، دستور جلسه و خروجی‌ها را برای همیشه از جلسه‌یار حذف می‌کند. اتاق Google Meet ممکن است همچنان فعال بماند. ادامه می‌دهید؟')) event.preventDefault();
+    });
+  });
+
   document.querySelectorAll('[data-copy-link]').forEach(function (button) {
     button.addEventListener('click', function () {
       var input = button.closest('.meeting-invite-link-row') && button.closest('.meeting-invite-link-row').querySelector('[data-copy-source]');

@@ -581,6 +581,31 @@ class SmartMeetingsController extends Controller
         redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
     }
 
+    public function delete()
+    {
+        $this->requireUser('/smart-meetings');
+        $meetingId = isset($_POST['meeting_id']) && ctype_digit((string) $_POST['meeting_id']) ? (int) $_POST['meeting_id'] : 0;
+        if (!csrf_is_valid(isset($_POST['_csrf']) ? $_POST['_csrf'] : null)) {
+            http_response_code(419);
+            $this->render('pages/error', array('message' => 'نشست شما معتبر نیست. صفحه را تازه کنید و دوباره تلاش کنید.'));
+            return;
+        }
+
+        try {
+            $deleted = $meetingId > 0 && (new Meeting(Database::connection()))->deleteForUser($meetingId, $_SESSION['user_id']);
+            if ($deleted && isset($_SESSION['smart_meeting_invite_plain'][$meetingId])) {
+                unset($_SESSION['smart_meeting_invite_plain'][$meetingId]);
+            }
+            flash_message($deleted ? 'success' : 'error', $deleted
+                ? 'جلسه و اطلاعات وابستهٔ آن از جلسه‌یار حذف شد.'
+                : 'جلسه پیدا نشد یا در حال برگزاری است و امکان حذف ندارد.');
+        } catch (Throwable $exception) {
+            error_log('[SmartMeetings] meeting deletion failed (' . get_class($exception) . ').');
+            flash_message('error', 'حذف جلسه انجام نشد. ساختار دیتابیس یا وابستگی‌های جلسه را بررسی کنید.');
+        }
+        redirect_to('/smart-meetings');
+    }
+
     public function issueInvite()
     {
         $this->requireUser('/smart-meetings');

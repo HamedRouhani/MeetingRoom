@@ -29,12 +29,22 @@ $workflowSteps = array('دعوت از همراهان', 'دستور جلسه', '�
         <h1><?= e($meeting['title']) ?></h1>
         <p><time datetime="<?= e($meeting['starts_at_iso']) ?>" data-jalali-datetime><?= e($meeting['starts_at_local']) ?></time> <span>·</span> ساعت تهران <span>·</span> <?= (int) $meeting['duration_minutes'] ?> دقیقه</p>
       </div>
-      <?php if ($isEditable): ?>
-        <form method="post" action="/smart-meetings/cancel" data-confirm-cancel>
-          <?php csrf_field(); ?><input type="hidden" name="meeting_id" value="<?= (int) $meeting['id'] ?>">
-          <button class="button button-outline meeting-cancel-button" type="submit">لغو جلسه</button>
-        </form>
-      <?php endif; ?>
+      <div class="meeting-detail-actions">
+        <?php if ($isEditable): ?>
+          <form method="post" action="/smart-meetings/cancel" data-confirm-cancel>
+            <?php csrf_field(); ?><input type="hidden" name="meeting_id" value="<?= (int) $meeting['id'] ?>">
+            <button class="button button-outline meeting-cancel-button" type="submit">لغو جلسه</button>
+          </form>
+        <?php endif; ?>
+        <?php if ($meeting['status'] !== 'live'): ?>
+          <form method="post" action="/smart-meetings/delete" data-confirm-delete>
+            <?php csrf_field(); ?><input type="hidden" name="meeting_id" value="<?= (int) $meeting['id'] ?>">
+            <button class="button button-delete-outline" type="submit">حذف جلسه</button>
+          </form>
+        <?php else: ?>
+          <span class="meeting-delete-unavailable">تا پایان جلسه امکان حذف نیست</span>
+        <?php endif; ?>
+      </div>
     </div>
     <?php if ($meeting['purpose'] !== ''): ?><section class="meeting-detail-purpose"><span class="workspace-overline">هدف مورد انتظار</span><p><?= nl2br(e($meeting['purpose'])) ?></p></section><?php endif; ?>
 
