@@ -108,4 +108,81 @@ class Meeting
         $query->execute(array((int) $meetingId, (int) $ownerId));
         return $query->rowCount() === 1;
     }
+
+    public function guestsForUser($meetingId, $ownerId)
+    {
+        $query = $this->db->prepare('SELECT g.display_name, g.created_at FROM smart_meeting_guests g INNER JOIN smart_meeting_invites i ON i.id = g.invite_id INNER JOIN smart_meetings m ON m.id = i.meeting_id WHERE m.id = ? AND m.created_by = ? ORDER BY g.created_at DESC LIMIT 100');
+        $query->execute(array((int) $meetingId, (int) $ownerId));
+        return $query->fetchAll();
+    }
+
+    public function issueInviteForUser($meetingId, $ownerId)
+    {
+        $meetingQuery = $this->db->prepare('SELECT starts_at, duration_minutes FROM smart_meetings WHERE id = ? AND created_by = ? AND status = \'planned\' AND DATE_ADD(starts_at, INTERVAL duration_minutes MINUTE) > UTC_TIMESTAMP() LIMIT 1');
+        $meetingQuery->execute(array((int) $meetingId, (int) $ownerId));
+        $meeting = $meetingQuery->fetch();
+        if (!$meeting) {
+            return null;
+        }
+
+        $token = bin2hex(random_bytes(32));
+        $expiresAt = (new \DateTimeImmutable($meeting['starts_at'], new \DateTimeZone('UTC')))
+            ->modify('+' . ((int) $meeting['duration_minutes'] + 1440) . ' minutes')
+            ->format('Y-m-d H:i:s');
+        $query = $this->db->prepare('INSERT INTO smart_meeting_invites (meeting_id, token_hash, expires_at, created_at, revoked_at) VALUES (?, ?, ?, UTC_TIMESTAMP(), NULL) ON DUPLICATE KEY UPDATE token_hash = VALUES(token_hash), expires_at = VALUES(expires_at), created_at = UTC_TIMESTAMP(), revoked_at = NULL');
+        $query->execute(array((int) $meetingId, hash('sha256', $token), $expiresAt));
+        return $token;
+    }
+
+    public function findInvite($token)
+    {
+        if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/', $token)) {
+            error_log('[SmartMeetings] invite rejected (reason=token_format).');
+            return null;
+        }
+        $query = $this->db->prepare('SELECT i.id AS invite_id, i.token_hash, i.expires_at, i.revoked_at, (i.expires_at <= UTC_TIMESTAMP()) AS invite_expired, m.id, m.title, m.purpose, m.meeting_type, m.status, m.starts_at, m.duration_minutes FROM smart_meeting_invites i INNER JOIN smart_meetings m ON m.id = i.meeting_id WHERE i.token_hash = ? LIMIT 1');
+        $query->execute(array(hash('sha256', $token)));
+        $invite = $query->fetch();
+        if (!$invite) {
+            error_log('[SmartMeetings] invite rejected (reason=token_not_found).');
+            return null;
+        }
+        if ($invite['revoked_at'] !== null) {
+            error_log('[SmartMeetings] invite rejected (reason=revoked).');
+            return null;
+        }
+        if ((int) $invite['invite_expired'] === 1) {
+            error_log('[SmartMeetings] invite rejected (reason=expired).');
+            return null;
+        }
+        if (!in_array($invite['status'], array('planned', 'live'), true)) {
+            error_log('[SmartMeetings] invite rejected (reason=meeting_inactive).');
+            return null;
+        }
+        return $invite;
+    }
+
+    public function registerGuest($token, $displayName, $consent)
+    {
+        $this->db->beginTransaction();
+        try {
+            $query = $this->db->prepare('SELECT i.id AS invite_id, i.token_hash, m.id, m.title, m.status FROM smart_meeting_invites i INNER JOIN smart_meetings m ON m.id = i.meeting_id WHERE i.token_hash = ? AND i.revoked_at IS NULL AND i.expires_at > UTC_TIMESTAMP() AND m.status IN (\'planned\', \'live\') LIMIT 1 FOR UPDATE');
+            $query->execute(array(hash('sha256', (string) $token)));
+            $meeting = $query->fetch();
+            if (!$meeting) {
+                $this->db->rollBack();
+                return null;
+            }
+            $insert = $this->db->prepare('INSERT INTO smart_meeting_guests (invite_id, display_name, privacy_acknowledged, acknowledged_at, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())');
+            $insert->execute(array((int) $meeting['invite_id'], $displayName, $consent ? 1 : 0));
+            $this->db->commit();
+            $meeting['token_hash'] = hash('sha256', (string) $token);
+            return $meeting;
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
 }

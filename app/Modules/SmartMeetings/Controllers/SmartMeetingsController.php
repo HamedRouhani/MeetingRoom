@@ -3,6 +3,7 @@ namespace App\Modules\SmartMeetings\Controllers;
 
 use App\Core\Controller;
 use App\Core\Database;
+use App\Core\Env;
 use App\Modules\SmartMeetings\Models\Meeting;
 use App\Modules\SmartMeetings\Services\MeetingPreparationService;
 use DateTimeImmutable;
@@ -142,6 +143,12 @@ class SmartMeetingsController extends Controller
             return;
         }
 
+        try {
+            $meeting['guests'] = (new Meeting(Database::connection()))->guestsForUser($meetingId, $_SESSION['user_id']);
+        } catch (Throwable $exception) {
+            $meeting['guests'] = array();
+        }
+
         $meeting['type_label'] = (new MeetingPreparationService())->typeLabel($meeting['meeting_type']);
         $meetingDate = new DateTimeImmutable($meeting['starts_at'], new DateTimeZone('UTC'));
         $meeting['starts_at_local'] = $meetingDate->setTimezone(new DateTimeZone('Asia/Tehran'))->format('Y-m-d H:i');
@@ -150,11 +157,14 @@ class SmartMeetingsController extends Controller
             $meeting['agenda'] = $_SESSION['smart_meeting_agenda_old'][$meetingId];
             unset($_SESSION['smart_meeting_agenda_old'][$meetingId]);
         }
+        $inviteToken = isset($_SESSION['smart_meeting_invite_plain'][$meetingId]) ? $_SESSION['smart_meeting_invite_plain'][$meetingId] : null;
+        $inviteUrl = $inviteToken ? rtrim((string) Env::get('APP_URL', ''), '/') . '/smart-meetings/invite?token=' . rawurlencode($inviteToken) : null;
 
         $this->render('modules/smart_meeting_detail', array(
             'pageTitle' => $meeting['title'] . ' | جلسه‌یار هوشمند',
             'pageDescription' => 'برنامه و دستور جلسهٔ پیشنهادی.',
             'meeting' => $meeting,
+            'inviteUrl' => $inviteUrl,
             'flash' => pull_flash_message(),
             'activeNav' => 'products',
         ));
@@ -238,6 +248,95 @@ class SmartMeetingsController extends Controller
         redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
     }
 
+    public function issueInvite()
+    {
+        $this->requireUser('/smart-meetings');
+        $meetingId = isset($_POST['meeting_id']) && ctype_digit((string) $_POST['meeting_id']) ? (int) $_POST['meeting_id'] : 0;
+        if (!csrf_is_valid(isset($_POST['_csrf']) ? $_POST['_csrf'] : null)) {
+            http_response_code(419);
+            $this->render('pages/error', array('message' => 'نشست شما معتبر نیست. صفحه را تازه کنید و دوباره تلاش کنید.'));
+            return;
+        }
+
+        try {
+            $token = $meetingId > 0 ? (new Meeting(Database::connection()))->issueInviteForUser($meetingId, $_SESSION['user_id']) : null;
+            if (!$token) {
+                flash_message('error', 'ساخت پیوند دعوت فقط تا پایان زمان برنامه‌ریزی‌شدهٔ جلسه امکان‌پذیر است. برای جلسهٔ جدید، زمان آینده‌ای ثبت کنید.');
+            } else {
+                $_SESSION['smart_meeting_invite_plain'][$meetingId] = $token;
+                flash_message('success', 'پیوند دعوت ساخته شد. ساخت پیوند تازه، پیوند قبلی را باطل می‌کند.');
+            }
+        } catch (Throwable $exception) {
+            error_log('[SmartMeetings] invite creation failed (' . get_class($exception) . ').');
+            flash_message('error', 'ساخت پیوند دعوت انجام نشد. ابتدا ساختار دیتابیس Rev 2.6 را اجرا کنید.');
+        }
+        redirect_to($meetingId > 0 ? '/smart-meetings/meeting?id=' . $meetingId : '/smart-meetings');
+    }
+
+    public function inviteGuest()
+    {
+        header('Referrer-Policy: no-referrer');
+        header('Cache-Control: no-store, private');
+        header('X-Robots-Tag: noindex, nofollow');
+        $token = isset($_GET['token']) ? (string) $_GET['token'] : '';
+        try {
+            $model = new Meeting(Database::connection());
+            $meeting = $model->findInvite($token);
+        } catch (Throwable $exception) {
+            error_log('[SmartMeetings] invite lookup failed (' . get_class($exception) . ').');
+            http_response_code(503);
+            $this->render('pages/error', array('message' => 'بررسی دعوت‌نامه ممکن نشد. ساختار دیتابیس Rev 2.6 را بررسی کنید.'));
+            return;
+        }
+        if (!$meeting) {
+            http_response_code(404);
+            $this->render('modules/smart_meeting_invite', array('pageTitle' => 'دعوت‌نامه نامعتبر | جلسه‌یار هوشمند', 'pageDescription' => 'پیوند دعوت جلسه معتبر نیست.', 'meeting' => null, 'token' => '', 'guest' => null, 'flash' => null));
+            return;
+        }
+
+        $guest = isset($_SESSION['smart_meeting_guest']) && isset($_SESSION['smart_meeting_guest']['invite_id'], $_SESSION['smart_meeting_guest']['token_hash']) && (int) $_SESSION['smart_meeting_guest']['invite_id'] === (int) $meeting['invite_id'] && hash_equals((string) $_SESSION['smart_meeting_guest']['token_hash'], (string) $meeting['token_hash'])
+            ? $_SESSION['smart_meeting_guest']
+            : null;
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!csrf_is_valid(isset($_POST['_csrf']) ? $_POST['_csrf'] : null)) {
+                http_response_code(419);
+                $this->render('pages/error', array('message' => 'نشست شما معتبر نیست. صفحه را تازه کنید و دوباره تلاش کنید.'));
+                return;
+            }
+            $name = trim(isset($_POST['display_name']) && is_scalar($_POST['display_name']) ? (string) $_POST['display_name'] : '');
+            $length = preg_match_all('/./us', $name, $characters);
+            $consent = isset($_POST['privacy_acknowledged']) && $_POST['privacy_acknowledged'] === '1';
+            if ($length === false || $length < 2 || $length > 80 || !$consent) {
+                flash_message('error', 'نام نمایشی ۲ تا ۸۰ نویسه و تأیید اطلاعیهٔ حریم خصوصی لازم است.');
+            } else {
+                try {
+                    $accepted = $model->registerGuest($token, $name, true);
+                    if (!$accepted) {
+                        http_response_code(404);
+                        $this->render('modules/smart_meeting_invite', array('pageTitle' => 'دعوت‌نامه نامعتبر | جلسه‌یار هوشمند', 'pageDescription' => 'پیوند دعوت جلسه معتبر نیست.', 'meeting' => null, 'token' => '', 'guest' => null, 'flash' => null));
+                        return;
+                    }
+                    session_regenerate_id(true);
+                    $_SESSION['smart_meeting_guest'] = array('invite_id' => (int) $accepted['invite_id'], 'meeting_id' => (int) $accepted['id'], 'token_hash' => $accepted['token_hash'], 'display_name' => $name);
+                    redirect_to('/smart-meetings/invite?token=' . rawurlencode($token));
+                } catch (Throwable $exception) {
+                    error_log('[SmartMeetings] guest registration failed (' . get_class($exception) . ').');
+                    flash_message('error', 'ثبت ورود مهمان انجام نشد. میزبان را از وضعیت پیوند دعوت باخبر کنید.');
+                }
+            }
+        }
+
+        $this->render('modules/smart_meeting_invite', array(
+            'pageTitle' => 'دعوت به جلسه | جلسه‌یار هوشمند',
+            'pageDescription' => 'ورود مهمان به جلسه‌یار هوشمند.',
+            'meeting' => $meeting,
+            'token' => $token,
+            'guest' => $guest,
+            'flash' => pull_flash_message(),
+            'activeNav' => 'products',
+        ));
+    }
+
     public function overview()
     {
         $this->render('modules/smart_meetings', array(
@@ -258,7 +357,7 @@ class SmartMeetingsController extends Controller
             return;
         }
 
-        if (empty($_SESSION['user_id'])) {
+        if ($intent === 'create' && empty($_SESSION['user_id'])) {
             $target = '/smart-meetings/start/' . $intent;
             $_SESSION['auth_return_to'] = $target;
             $_SESSION['auth_return_started_at'] = time();
@@ -274,8 +373,37 @@ class SmartMeetingsController extends Controller
             'pageDescription' => 'مسیر ' . $destinations[$intent] . ' در جلسه‌یار هوشمند.',
             'intent' => $intent,
             'intentLabel' => $destinations[$intent],
+            'flash' => pull_flash_message(),
             'activeNav' => 'products',
         ));
+    }
+
+    public function openInvite()
+    {
+        if (!csrf_is_valid(isset($_POST['_csrf']) ? $_POST['_csrf'] : null)) {
+            http_response_code(419);
+            $this->render('pages/error', array('message' => 'نشست شما معتبر نیست. صفحه را تازه کنید و دوباره تلاش کنید.'));
+            return;
+        }
+
+        $input = trim(isset($_POST['invite_link']) && is_scalar($_POST['invite_link']) ? (string) $_POST['invite_link'] : '');
+        $token = $input;
+        if (preg_match('/^[a-f0-9]{64}$/', $input) !== 1) {
+            $providedUrl = parse_url($input);
+            $appUrl = parse_url((string) Env::get('APP_URL', ''));
+            if (!$providedUrl || !$appUrl || empty($providedUrl['host']) || empty($appUrl['host']) || strtolower($providedUrl['host']) !== strtolower($appUrl['host']) || !isset($providedUrl['path']) || rtrim($providedUrl['path'], '/') !== '/smart-meetings/invite') {
+                flash_message('error', 'پیوند یا کد دعوت معتبر نیست. نشانی کامل دعوت را وارد کنید.');
+                redirect_to('/smart-meetings/start/join');
+            }
+            $query = array();
+            parse_str(isset($providedUrl['query']) ? $providedUrl['query'] : '', $query);
+            $token = isset($query['token']) ? (string) $query['token'] : '';
+        }
+        if (preg_match('/^[a-f0-9]{64}$/', $token) !== 1) {
+            flash_message('error', 'کد دعوت معتبر نیست. پیوند کامل دعوت را وارد کنید.');
+            redirect_to('/smart-meetings/start/join');
+        }
+        redirect_to('/smart-meetings/invite?token=' . rawurlencode($token));
     }
 
     private function requireUser($target)

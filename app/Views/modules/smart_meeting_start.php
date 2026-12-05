@@ -13,11 +13,19 @@ if (!defined('APP_ENTRY')) {
       <h1><?= e($intentLabel) ?></h1>
       <?php if ($intent === 'create'): ?>
         <p>ورود شما انجام شد. گام بعدی ساخت جلسه، انتخاب نوع جلسه و ثبت عنوان، هدف و زمان است.</p>
+        <div class="meeting-start-status"><span aria-hidden="true">◷</span><div><b>ساختار پیشنهادی بر اساس نوع جلسه</b><small>پس از ثبت برنامه، دستور جلسهٔ قابل ویرایش برایتان آماده می‌شود.</small></div></div>
+        <a class="button button-primary" href="/smart-meetings/create">ادامه و برنامه‌ریزی <span aria-hidden="true">←</span></a>
       <?php else: ?>
-        <p>ورود شما انجام شد. در مسیر پیوستن، دعوت‌نامه یا کد جلسه را بررسی می‌کنید و سپس وارد فضای همان جلسه می‌شوید.</p>
+        <p>برای ادامه، پیوند کامل دعوت‌نامه یا کد دعوت را وارد کنید. برای پیوستن به جلسه حساب کاربری لازم نیست.</p>
+        <?php if (!empty($flash)): ?><div class="auth-alert auth-alert-<?= e($flash['type']) ?>" role="status"><?= e($flash['message']) ?></div><?php endif; ?>
+        <form method="post" action="/smart-meetings/invite/open" class="meeting-guest-form">
+          <?php csrf_field(); ?>
+          <label for="meeting-invite-link">پیوند یا کد دعوت</label>
+          <input id="meeting-invite-link" type="text" name="invite_link" maxlength="500" placeholder="https://…/smart-meetings/invite?token=…" dir="ltr" autocomplete="off" required>
+          <button class="button button-primary" type="submit">بررسی دعوت‌نامه <span aria-hidden="true">←</span></button>
+        </form>
       <?php endif; ?>
-      <div class="meeting-start-status"><span aria-hidden="true">◷</span><div><b>این بخش در حال آماده‌سازی است</b><small>محیط معرفی عمومی آماده است؛ فرایند اجرایی جلسه در گام بعدی توسعه می‌آید.</small></div></div>
-      <a class="button button-primary" href="/products/smart-meetings">ادامهٔ آشنایی با محیط <span aria-hidden="true">←</span></a>
+      <?php if ($intent === 'join'): ?><div class="meeting-start-status"><span aria-hidden="true">i</span><div><b>اتاق تماس تصویری هنوز فعال نشده است</b><small>پیش‌ورود و تأیید اطلاعیه آماده‌اند؛ حضور در تماس پس از اتصال ارائه‌دهندهٔ ویدئو فعال می‌شود.</small></div></div><?php endif; ?>
     </div>
   </section>
 </main>

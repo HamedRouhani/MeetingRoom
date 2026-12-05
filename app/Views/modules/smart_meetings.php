@@ -13,7 +13,7 @@ if (!defined('APP_ENTRY')) {
         <h1>جلسه‌یار هوشمند؛<br>از گفت‌وگو تا <span>اقدام.</span></h1>
         <p class="product-lead">جلسه‌ای بهتر فقط جلسه‌ای نیست که خلاصه شود؛ هدفش روشن است، تصمیم‌هایش ثبت می‌شوند و اقدام‌هایش پیگیری‌پذیرند.</p>
         <div class="hero-actions"><a class="button button-primary" href="/smart-meetings/start/create">ساخت جلسه <span aria-hidden="true">←</span></a><a class="button button-outline" href="/smart-meetings/start/join">پیوستن به جلسه</a></div>
-        <p class="meeting-auth-hint"><span aria-hidden="true">◉</span> برای آشنایی با محیط نیازی به ورود نیست؛ ورود فقط هنگام شروع ساخت یا پیوستن لازم می‌شود.</p>
+        <p class="meeting-auth-hint"><span aria-hidden="true">◉</span> برای آشنایی با محیط ورود لازم نیست؛ ساخت جلسه ورود می‌خواهد و مهمان با پیوند دعوت وارد پیش‌ورود می‌شود.</p>
       </div>
       <div class="meeting-flow-art" aria-label="چرخهٔ جلسهٔ هدفمند"><div class="meeting-flow-ring"></div><div class="meeting-flow-center"><span>✳</span><b>جلسهٔ<br>هدفمند</b></div><div class="meeting-flow-node flow-node-one"><span>۱</span>آماده‌سازی</div><div class="meeting-flow-node flow-node-two"><span>۲</span>گفت‌وگو</div><div class="meeting-flow-node flow-node-three"><span>۳</span>اقدام</div></div>
     </div>
@@ -27,7 +27,7 @@ if (!defined('APP_ENTRY')) {
           <span class="workspace-nav-caption">فضای جلسه</span>
           <a class="workspace-nav-link is-active" href="#workspace-preview" aria-current="page"><span>⌂</span> نمای کلی</a>
           <a class="workspace-nav-link" href="/smart-meetings/start/create"><span>＋</span> ساخت جلسه <i>ورود</i></a>
-          <a class="workspace-nav-link" href="/smart-meetings/start/join"><span>↗</span> پیوستن <i>ورود</i></a>
+          <a class="workspace-nav-link" href="/smart-meetings/start/join"><span>↗</span> پیوستن <i>دعوت</i></a>
           <span class="workspace-nav-caption workspace-nav-caption-lower">راهنما</span>
           <a class="workspace-nav-link" href="#experience"><span>☷</span> مسیر جلسه</a>
           <a class="workspace-nav-link" href="#types"><span>◫</span> انواع جلسه</a>
@@ -37,7 +37,7 @@ if (!defined('APP_ENTRY')) {
           <div class="workspace-preview-topbar"><span>جلسه‌یار هوشمند <b>پیش‌نمایش محیط</b></span><a href="/products/smart-meetings">معرفی ماژول <span aria-hidden="true">←</span></a></div>
           <div class="workspace-welcome"><div><span class="workspace-overline">فضای کاری شما</span><h3>جلسه‌ای با نتیجهٔ روشن بسازید.</h3><p>هدف را مشخص کنید، افراد را دعوت کنید و خروجی جلسه را برای پیگیری آماده نگه دارید.</p></div><div class="workspace-actions"><a class="button button-primary" href="/smart-meetings/start/create">ساخت جلسه <span aria-hidden="true">＋</span></a><a class="workspace-join-link" href="/smart-meetings/start/join">پیوستن با دعوت‌نامه <span aria-hidden="true">←</span></a></div></div>
           <div class="workspace-feature-row"><a href="#types"><span>۰۳</span><b>قالب جلسه</b><small>انتخاب متناسب با جمع</small></a><a href="#experience"><span>۰۳</span><b>گام همراهی</b><small>پیش، حین و پس از جلسه</small></a><a href="#experience"><span>انتخابی</span><b>خروجی هوشمند</b><small>با تأیید میزبان</small></a></div>
-          <div class="workspace-sessions-panel"><div class="workspace-panel-heading"><div><span class="workspace-overline">فضای شخصی شما</span><h4>جلسات و دعوت‌ها</h4></div><span class="workspace-readonly-badge">پیش‌نمایش</span></div><div class="workspace-empty-state"><span aria-hidden="true">◷</span><b>جلسه‌ها بعد از ورود اینجا نمایش داده می‌شوند</b><p>بدون ورود می‌توانید محیط و مسیر کار را بررسی کنید. برای دیدن فضای شخصی یا آغاز یک جلسه، ورود لازم است.</p><a href="/smart-meetings/start/create">شروع با ساخت جلسه <span aria-hidden="true">←</span></a></div></div>
+          <div class="workspace-sessions-panel"><div class="workspace-panel-heading"><div><span class="workspace-overline">فضای شخصی شما</span><h4>جلسات و دعوت‌ها</h4></div><span class="workspace-readonly-badge">پیش‌نمایش</span></div><div class="workspace-empty-state"><span aria-hidden="true">◷</span><b>جلسه‌ها بعد از ورود میزبان اینجا نمایش داده می‌شوند</b><p>برای ساخت و مدیریت جلسه، ورود میزبان لازم است. مهمان می‌تواند با پیوند دعوت و بدون حساب وارد پیش‌ورود شود.</p><a href="/smart-meetings/start/create">شروع با ساخت جلسه <span aria-hidden="true">←</span></a></div></div>
         </div>
       </div>
     </div>

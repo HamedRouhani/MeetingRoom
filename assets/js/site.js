@@ -133,6 +133,26 @@
     });
   });
 
+  document.querySelectorAll('[data-copy-link]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var input = button.closest('.meeting-invite-link-row').querySelector('[data-copy-source]');
+      var value = input.value;
+      function copied() {
+        button.textContent = 'پیوند کپی شد';
+        window.setTimeout(function () { button.textContent = 'کپی پیوند'; }, 1800);
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(value).then(copied).catch(function () {
+          input.focus(); input.select();
+          if (document.execCommand('copy')) copied();
+        });
+      } else {
+        input.focus(); input.select();
+        if (document.execCommand('copy')) copied();
+      }
+    });
+  });
+
   var nativeStart = document.querySelector('[data-native-start]');
   var jalaliPicker = document.querySelector('[data-jalali-picker]');
   if (nativeStart && jalaliPicker && window.Intl && Intl.DateTimeFormat) {

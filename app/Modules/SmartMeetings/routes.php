@@ -20,6 +20,18 @@ return function ($router) {
     $router->post('/smart-meetings/cancel', function () {
         (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->cancel();
     });
+    $router->post('/smart-meetings/invite/create', function () {
+        (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->issueInvite();
+    });
+    $router->post('/smart-meetings/invite/open', function () {
+        (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->openInvite();
+    });
+    $router->get('/smart-meetings/invite', function () {
+        (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->inviteGuest();
+    });
+    $router->post('/smart-meetings/invite', function () {
+        (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->inviteGuest();
+    });
     $router->get('/smart-meetings/meeting', function () {
         (new App\Modules\SmartMeetings\Controllers\SmartMeetingsController())->meeting();
     });
